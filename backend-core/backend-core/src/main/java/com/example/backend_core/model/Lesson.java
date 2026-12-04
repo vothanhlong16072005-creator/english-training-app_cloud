@@ -31,6 +31,12 @@ public class Lesson {
     @Column(name = "video_id", nullable = false)
     private String videoId;
 
+    @Column(length = 10)
+    private String level;
+
+    @Column(length = 80)
+    private String category;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
     
@@ -89,6 +95,22 @@ public class Lesson {
 
 	public void setCreatedAt(LocalDateTime createdAt) {
 		this.createdAt = createdAt;
+	}
+
+	public String getLevel() {
+		return level;
+	}
+
+	public void setLevel(String level) {
+		this.level = level;
+	}
+
+	public String getCategory() {
+		return category;
+	}
+
+	public void setCategory(String category) {
+		this.category = category;
 	}
     
     

@@ -47,12 +47,12 @@
 > **Thứ tự ưu tiên mới nhất từ chủ dự án:** Làm **Giai đoạn 0 (Tái thiết kế toàn bộ UI/UX chuẩn Lingua Editorial Studio + Preply Banner)** TRƯỚC, sau đó mới tới các giai đoạn sửa AI Backend, Cloudinary Voice Journal, CI/CD và Báo cáo.
 
 0. **[✅ ĐÃ XONG CODE — Giai đoạn 0: Tái thiết kế Toàn bộ Giao diện Website](./04_UI_DESIGN_SYSTEM_PLAN.md)** *(Tham chiếu [PRODUCT.md](../../PRODUCT.md) & [DESIGN.md](../../DESIGN.md))*
-   - [x] Bước UI-0: Đã cài `lucide-react`, dọn `Recorder.jsx`, thiết lập CSS Tokens trong `index.css`, giữ thương hiệu `EnglishMaster`, dọn sạch kiếm hiệp/emoji trong `vi.json`/`en.json`.
-   - [x] Bước UI-1: Đã tái thiết kế `Header` và `Footer` (xóa link chết).
-   - [x] Bước UI-2: Đã tái thiết kế `LessonList.jsx` với **Preply-inspired Editorial Coral-Pink Hero Banner (`#FF85B3`)**, Live Product UI Showcase, Metrics Proof Strip, bộ lọc bài học và Skeleton loaders.
-   - [x] Bước UI-3: Đã tái thiết kế **Language Studio** (`LessonDetail.jsx`, `Recorder.jsx`, `DictationBox.jsx`, `WordDictionaryPopup.jsx`, `ClickableSentence.jsx`).
-   - [x] Bước UI-4: Đã đồng bộ `login.jsx`, `register.jsx`, `Vocabulary.jsx`, `AccountDashboard.jsx`, `History.jsx` (100% Dark/Light Mode, bỏ `border-dashed`/`rounded-3xl`/AI gradients).
-   - [x] Bước UI-5: Đã đồng bộ `Sidebar.jsx` & 3 trang Admin (`LessonModal.jsx`, `LessonEditor.jsx`, `VocabularyManager.jsx`); đã pass `npm run lint` và `npm run build`.
+   - [x] Bước UI-0 → UI-5: Tái thiết kế toàn bộ 18+ components/pages theo phong cách **Lingua Editorial Studio + Preply Coral-Pink (`#FF85B3`) & Berry-Rose (`#D61F69`)**.
+   - **[🚧 ĐANG TRIỂN KHAI — Giai đoạn 0.5: Mở rộng Dữ liệu Học tập, Tài khoản Demo & Profile Analytics](./05_DATA_SEED_AND_PROFILE_ANALYTICS_PLAN.md)**
+     - [ ] Hạng mục 1: Dọn bài lỗi (#1, #2, #6), thêm phân cấp CEFR (`A1`–`B2`) và bổ sung bài học YouTube + câu thoại.
+     - [ ] Hạng mục 2: Lấp đầy Topic #4 & #5 đang trống và mở rộng lên 9 chủ đề / ~156 từ vựng.
+     - [ ] Hạng mục 3: Tạo tài khoản Demo (`demo_student`) với 14 lượt luyện nói + 8 từ vựng cá nhân + fix `Evaluation.mistakes` JSONB.
+     - [ ] Hạng mục 4: Sửa lỗi Profile UI, thêm Upload Ảnh bìa Cloudinary + 4 preset covers, và 3 biểu đồ SVG thống kê.
 1. **[TIẾP THEO — Giai đoạn 1 & 2: Chẩn đoán & Sửa triệt để Thu âm AI](./01_PHASE1_2_AI_RECORDING_FIX.md)**
    - Bước 1.2: Chẩn đoán trực tiếp luồng `/api/evaluate` (test AI Engine + test Backend `jsonb` + đọc schema DB).
    - Bước 2.1: Sửa `Evaluation.java` (`jsonb` mapping + DTO/JsonIgnore tránh lộ `User.password` & lỗi Lazy).

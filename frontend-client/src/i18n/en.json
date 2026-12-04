@@ -53,6 +53,8 @@
     "filterAll": "All lessons",
     "filterInProgress": "In progress",
     "filterCompleted": "Completed",
+    "levelFilterLabel": "CEFR Level:",
+    "levelAll": "All levels",
     "badgeVideo": "Shadowing",
     "badgeInProgress": "In progress",
     "badgeCompleted": "Completed",
@@ -119,7 +121,8 @@
     "registerNow": "Create free account",
     "errorCredentials": "Invalid username or password",
     "errorGoogle": "Google sign-in failed",
-    "errorGoogleRetry": "Google sign-in failed, please try again"
+    "errorGoogleRetry": "Google sign-in failed, please try again",
+    "demoBtn": "Try Instant Demo Account (demo_student)"
   },
   "register": {
     "title": "Create your account",
@@ -170,7 +173,34 @@
     "perfectPron": "Accurate pronunciation!",
     "deleteConfirm": "Remove this word from your saved list?",
     "errorLoadHistory": "Failed to load practice history",
-    "lessonLabel": "Lesson"
+    "lessonLabel": "Lesson",
+    "changeCover": "Change cover",
+    "uploadCoverBtn": "Upload to Cloudinary",
+    "uploadingCover": "Uploading...",
+    "presetCovers": "Cover presets",
+    "editProfile": "Edit profile",
+    "bioLabel": "Learning bio",
+    "bioPlaceholder": "Share your English speaking goal...",
+    "dailyGoalLabel": "Daily sentence goal",
+    "saveProfile": "Save profile",
+    "savingProfile": "Saving...",
+    "profileUpdated": "Profile updated successfully",
+    "charts": {
+      "trendTitle": "Pronunciation Score Trend",
+      "trendSubtitle": "Trajectory across your last {{count}} speaking attempts",
+      "avgLine": "Avg: {{score}}%",
+      "noChartData": "Complete at least 1 speaking evaluation to unlock analytics charts.",
+      "weeklyTitle": "7-Day Speaking Activity",
+      "weeklySubtitle": "Sentences practiced vs daily goal ({{goal}}/day)",
+      "todayTotal": "Today: {{count}} sentences",
+      "accuracyTitle": "Accuracy Distribution",
+      "accuracySubtitle": "Score tiers across all recorded sessions",
+      "tierMastered": "Mastered (>=85%)",
+      "tierDeveloping": "Developing (60-84%)",
+      "tierRetry": "Needs Retry (<60%)",
+      "deckGoalTitle": "Personal Deck",
+      "goalProgress": "{{count}} cloud-synced words"
+    }
   },
   "historyPage": {
     "backHome": "Back to lessons",

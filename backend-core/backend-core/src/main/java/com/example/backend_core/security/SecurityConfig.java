@@ -74,8 +74,11 @@ public class SecurityConfig {
                         // Evaluation chấm phát âm & lịch sử — cần đăng nhập
                         .requestMatchers("/api/evaluate/**").authenticated()
 
-                        // Upload avatar — cần đăng nhập
+                        // Upload avatar, cover & profile — cần đăng nhập
+                        .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/users/*/avatar").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/users/*/cover").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/users/*/profile").authenticated()
 
                         // Protected routes
                         .anyRequest().authenticated())

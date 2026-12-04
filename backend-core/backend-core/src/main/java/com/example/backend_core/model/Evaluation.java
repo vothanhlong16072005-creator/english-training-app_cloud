@@ -2,6 +2,9 @@ package com.example.backend_core.model;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -41,6 +44,7 @@ public class Evaluation {
     private Double score;
 
     // Lưu JSON dạng string, PostgreSQL sẽ map vào JSONB
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String mistakes;
 
@@ -49,6 +53,8 @@ public class Evaluation {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 }

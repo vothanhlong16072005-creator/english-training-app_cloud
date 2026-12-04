@@ -1,0 +1,416 @@
+package com.example.backend_core.config;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.example.backend_core.config.seed.LessonContentSeedCatalog;
+import com.example.backend_core.config.seed.LessonContentSeedCatalog.LegacyMetadataPatch;
+import com.example.backend_core.config.seed.LessonContentSeedCatalog.LessonSeed;
+import com.example.backend_core.config.seed.LessonContentSeedCatalog.SentenceSeed;
+import com.example.backend_core.config.seed.VocabularySeedCatalog;
+import com.example.backend_core.config.seed.VocabularySeedCatalog.TopicSeed;
+import com.example.backend_core.config.seed.VocabularySeedCatalog.WordSeed;
+import com.example.backend_core.model.Evaluation;
+import com.example.backend_core.model.Lesson;
+import com.example.backend_core.model.Sentence;
+import com.example.backend_core.model.Topic;
+import com.example.backend_core.model.User;
+import com.example.backend_core.model.UserVocabulary;
+import com.example.backend_core.model.Vocabulary;
+import com.example.backend_core.repository.EvaluationRepository;
+import com.example.backend_core.repository.LessonRepository;
+import com.example.backend_core.repository.SentenceRepository;
+import com.example.backend_core.repository.TopicRepository;
+import com.example.backend_core.repository.UserRepository;
+import com.example.backend_core.repository.UserVocabularyRepository;
+import com.example.backend_core.repository.VocabularyRepository;
+import com.google.gson.Gson;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Idempotent post-startup content repair and expansion runner.
+ * Safely upgrades existing databases (including production Render PostgreSQL)
+ * without wiping existing user history or breaking foreign keys.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class ContentExpansionSeeder {
+
+    private final LessonRepository lessonRepository;
+    private final SentenceRepository sentenceRepository;
+    private final TopicRepository topicRepository;
+    private final VocabularyRepository vocabularyRepository;
+    private final UserRepository userRepository;
+    private final EvaluationRepository evaluationRepository;
+    private final UserVocabularyRepository userVocabularyRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
+
+    private final Gson gson = new Gson();
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void runExpansion() {
+        try {
+            transactionTemplate.executeWithoutResult(status -> {
+                syncPostgresSequences();
+                repairAndExpandLessons();
+                expandTopicsAndVocabulary();
+                seedDemoAccountAndHistory();
+            });
+            log.info("ContentExpansionSeeder completed cleanly.");
+        } catch (Exception ex) {
+            log.error("ContentExpansionSeeder failed: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void syncPostgresSequences() {
+        String[] tables = {
+                "lesson", "sentence", "topic", "vocabulary",
+                "users", "evaluation", "user_vocabulary"
+        };
+        for (String table : tables) {
+            try {
+                jdbcTemplate.execute(
+                        "SELECT setval(pg_get_serial_sequence('" + table + "', 'id'), COALESCE(MAX(id), 1)) FROM " + table
+                );
+            } catch (Exception ignored) {
+                // Non-PostgreSQL or sequence not created yet
+            }
+        }
+    }
+
+    private void repairAndExpandLessons() {
+        List<Lesson> existingLessons = lessonRepository.findAll();
+
+        // 1. Replace broken/empty placeholder lessons (#1, #2, #6 duplicate) in-place
+        for (LessonSeed replacement : LessonContentSeedCatalog.brokenLessonReplacements()) {
+            Optional<Lesson> candidate = findReplacementTarget(existingLessons, replacement);
+            if (candidate.isPresent()) {
+                Lesson target = candidate.get();
+                List<Sentence> existingSentences = sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(target.getId());
+                boolean isBrokenLegacyVideo = replacement.legacyVideoIdToReplace().equals(target.getVideoId());
+                if (isBrokenLegacyVideo || existingSentences.isEmpty()) {
+                    target.setTitle(replacement.title());
+                    target.setDescription(replacement.description());
+                    target.setYoutubeUrl(replacement.youtubeUrl());
+                    target.setVideoId(replacement.videoId());
+                    target.setLevel(replacement.level());
+                    target.setCategory(replacement.category());
+                    lessonRepository.save(target);
+
+                    if (existingSentences.isEmpty()) {
+                        saveSeedSentences(target, replacement.sentences());
+                    }
+                    log.info("Repaired legacy lesson id={} -> {} ({})", target.getId(), replacement.videoId(), replacement.level());
+                }
+            }
+        }
+
+        // Refresh after replacements
+        existingLessons = lessonRepository.findAll();
+
+        // 2. Patch clean titles, CEFR levels, and categories on existing BBC/Easy English lessons
+        Map<String, LegacyMetadataPatch> patchByVideoId = new HashMap<>();
+        for (LegacyMetadataPatch patch : LessonContentSeedCatalog.legacyMetadataPatches()) {
+            patchByVideoId.put(patch.videoId(), patch);
+        }
+
+        for (Lesson lesson : existingLessons) {
+            LegacyMetadataPatch patch = patchByVideoId.get(lesson.getVideoId());
+            boolean changed = false;
+            if (patch != null) {
+                if (!patch.cleanTitle().equals(lesson.getTitle())) {
+                    lesson.setTitle(patch.cleanTitle());
+                    changed = true;
+                }
+                if (lesson.getLevel() == null || lesson.getLevel().isBlank()) {
+                    lesson.setLevel(patch.level());
+                    changed = true;
+                }
+                if (lesson.getCategory() == null || lesson.getCategory().isBlank()) {
+                    lesson.setCategory(patch.category());
+                    changed = true;
+                }
+            } else {
+                if (lesson.getLevel() == null || lesson.getLevel().isBlank()) {
+                    lesson.setLevel("A2");
+                    changed = true;
+                }
+                if (lesson.getCategory() == null || lesson.getCategory().isBlank()) {
+                    lesson.setCategory("Daily Conversation");
+                    changed = true;
+                }
+            }
+            if (changed) {
+                lessonRepository.save(lesson);
+            }
+        }
+
+        // 3. Insert additional curated lessons if their videoId is not present
+        Set<String> presentVideoIds = new HashSet<>();
+        for (Lesson lesson : lessonRepository.findAll()) {
+            if (lesson.getVideoId() != null) {
+                presentVideoIds.add(lesson.getVideoId());
+            }
+        }
+
+        for (LessonSeed seed : LessonContentSeedCatalog.newExpandedLessons()) {
+            if (!presentVideoIds.contains(seed.videoId())) {
+                Lesson lesson = new Lesson();
+                lesson.setTitle(seed.title());
+                lesson.setDescription(seed.description());
+                lesson.setYoutubeUrl(seed.youtubeUrl());
+                lesson.setVideoId(seed.videoId());
+                lesson.setLevel(seed.level());
+                lesson.setCategory(seed.category());
+                lesson.setCreatedAt(LocalDateTime.now());
+                Lesson saved = lessonRepository.save(lesson);
+                saveSeedSentences(saved, seed.sentences());
+                presentVideoIds.add(seed.videoId());
+                log.info("Seeded new lesson '{}' [{}]", saved.getTitle(), saved.getLevel());
+            }
+        }
+    }
+
+    private Optional<Lesson> findReplacementTarget(List<Lesson> existingLessons, LessonSeed replacement) {
+        // For duplicate #6 (`yHNOHXFbP78` with 0 sentences), only pick the copy that has 0 sentences
+        if ("yHNOHXFbP78".equals(replacement.legacyVideoIdToReplace())) {
+            for (Lesson l : existingLessons) {
+                if ("yHNOHXFbP78".equals(l.getVideoId())
+                        && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).isEmpty()) {
+                    return Optional.of(l);
+                }
+            }
+        }
+        return existingLessons.stream()
+                .filter(l -> replacement.legacyVideoIdToReplace().equals(l.getVideoId())
+                        || (replacement.targetLegacyId() != null
+                                && replacement.targetLegacyId().equals(l.getId())
+                                && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).isEmpty()))
+                .findFirst();
+    }
+
+    private void saveSeedSentences(Lesson lesson, List<SentenceSeed> seeds) {
+        List<Sentence> entities = new ArrayList<>();
+        for (int i = 0; i < seeds.size(); i++) {
+            SentenceSeed s = seeds.get(i);
+            entities.add(Sentence.builder()
+                    .lesson(lesson)
+                    .content(s.content())
+                    .startTime(s.startTime())
+                    .endTime(s.endTime())
+                    .orderIndex(i)
+                    .ipa(s.ipa())
+                    .translation(s.translation())
+                    .build());
+        }
+        sentenceRepository.saveAll(entities);
+    }
+
+    private void expandTopicsAndVocabulary() {
+        List<Topic> existingTopics = topicRepository.findAll();
+        Map<String, Topic> topicByNameLower = new HashMap<>();
+        for (Topic t : existingTopics) {
+            if (t.getName() != null) {
+                topicByNameLower.put(t.getName().trim().toLowerCase(), t);
+            }
+        }
+
+        int insertedWords = 0;
+        for (TopicSeed topicSeed : VocabularySeedCatalog.allTopics()) {
+            Topic topic = topicByNameLower.get(topicSeed.name().trim().toLowerCase());
+            if (topic == null) {
+                topic = new Topic();
+                topic.setName(topicSeed.name());
+                topic.setDescription(topicSeed.description());
+                topic.setIcon(topicSeed.icon());
+                topic = topicRepository.save(topic);
+                topicByNameLower.put(topicSeed.name().trim().toLowerCase(), topic);
+                log.info("Created new vocabulary topic '{}'", topic.getName());
+            } else if (!topicSeed.description().equals(topic.getDescription())) {
+                topic.setDescription(topicSeed.description());
+                topic = topicRepository.save(topic);
+            }
+
+            List<Vocabulary> existingVocabs = vocabularyRepository.findByTopic_Id(topic.getId());
+            Set<String> existingWordKeys = new HashSet<>();
+            for (Vocabulary v : existingVocabs) {
+                if (v.getWord() != null) {
+                    existingWordKeys.add(v.getWord().trim().toLowerCase());
+                }
+            }
+
+            List<Vocabulary> toInsert = new ArrayList<>();
+            for (WordSeed ws : topicSeed.words()) {
+                String key = ws.word().trim().toLowerCase();
+                if (!existingWordKeys.contains(key)) {
+                    Vocabulary vocab = new Vocabulary();
+                    vocab.setTopic(topic);
+                    vocab.setWord(ws.word());
+                    vocab.setIpa(ws.ipa());
+                    vocab.setTranslation(ws.translation());
+                    vocab.setExample(ws.example());
+                    vocab.setExampleTranslation(ws.exampleTranslation());
+                    toInsert.add(vocab);
+                    existingWordKeys.add(key);
+                }
+            }
+            if (!toInsert.isEmpty()) {
+                vocabularyRepository.saveAll(toInsert);
+                insertedWords += toInsert.size();
+            }
+        }
+        if (insertedWords > 0) {
+            log.info("Inserted {} curated vocabulary entries across {} topics.", insertedWords, topicByNameLower.size());
+        }
+    }
+
+    private void seedDemoAccountAndHistory() {
+        User demoUser = userRepository.findByUsername("demo_student").orElseGet(() -> {
+            User u = new User();
+            u.setUsername("demo_student");
+            u.setEmail("demo@englishmaster.app");
+            u.setPassword(passwordEncoder.encode("Demo@2026"));
+            u.setRole("USER");
+            u.setIsActive(true);
+            u.setBio("Cloud Computing student practicing daily English shadowing & pronunciation.");
+            u.setDailyGoal(10);
+            u.setCoverUrl("preset:coral-editorial");
+            return userRepository.save(u);
+        });
+
+        // Ensure demo metadata is populated cleanly
+        boolean profilePatched = false;
+        if (demoUser.getCoverUrl() == null || demoUser.getCoverUrl().isBlank()) {
+            demoUser.setCoverUrl("preset:coral-editorial");
+            profilePatched = true;
+        }
+        if (demoUser.getBio() == null || demoUser.getBio().isBlank()) {
+            demoUser.setBio("Cloud Computing student practicing daily English shadowing & pronunciation.");
+            profilePatched = true;
+        }
+        if (demoUser.getDailyGoal() == null) {
+            demoUser.setDailyGoal(10);
+            profilePatched = true;
+        }
+        if (profilePatched) {
+            demoUser = userRepository.save(demoUser);
+        }
+
+        // Seed 14 evaluation records spanning the last 7 days if demo_student has no history yet
+        if (evaluationRepository.findByUserIdOrderByCreatedAtDesc(demoUser.getId()).isEmpty()) {
+            List<Sentence> allSentences = sentenceRepository.findAll();
+            if (!allSentences.isEmpty()) {
+                double[] scores = {64.0, 68.5, 72.0, 71.0, 76.5, 79.0, 82.5, 81.0, 85.0, 88.5, 86.0, 91.0, 93.5, 95.0};
+                int[] daysAgo = {6, 6, 5, 5, 4, 4, 3, 2, 2, 1, 1, 1, 0, 0};
+                int[] hoursOffset = {9, 19, 10, 21, 8, 20, 15, 9, 18, 10, 14, 20, 8, 11};
+
+                List<Evaluation> evaluations = new ArrayList<>();
+                for (int i = 0; i < scores.length; i++) {
+                    Sentence sentence = allSentences.get((i * 7) % allSentences.size());
+                    Evaluation ev = new Evaluation();
+                    ev.setUser(demoUser);
+                    ev.setSentence(sentence);
+                    ev.setExpectedTextSnapshot(sentence.getContent());
+                    ev.setTranscript(buildDemoTranscript(sentence.getContent(), scores[i]));
+                    ev.setScore(scores[i]);
+                    ev.setMistakes(buildDemoMistakesJson(sentence.getContent(), scores[i]));
+                    ev.setCreatedAt(LocalDateTime.now().minusDays(daysAgo[i]).withHour(hoursOffset[i]).withMinute((i * 11) % 55));
+                    evaluations.add(ev);
+                }
+                evaluationRepository.saveAll(evaluations);
+                log.info("Seeded {} demo evaluation records for demo_student.", evaluations.size());
+            }
+        }
+
+        // Seed 8 saved personal words for demo_student if empty
+        if (userVocabularyRepository.findByUserIdOrderByCreatedAtDesc(demoUser.getId()).isEmpty()) {
+            List<WordSeed> demoSaved = List.of(
+                    new WordSeed("articulate", "/ɑːrˈtɪk.jə.leɪt/", "diễn đạt rõ ràng", "Slow pacing helps you articulate every ending sound.", ""),
+                    new WordSeed("latency", "/ˈleɪ.tən.si/", "độ trễ", "Low network latency makes voice feedback feel instant.", ""),
+                    new WordSeed("deployment", "/dɪˈplɔɪ.mənt/", "sự triển khai hệ thống", "Automated deployment reduces manual release errors.", ""),
+                    new WordSeed("collaborate", "/kəˈlæb.ə.reɪt/", "hợp tác", "Designers and engineers collaborate daily on the sprint.", ""),
+                    new WordSeed("itinerary", "/aɪˈtɪn.ər.er.i/", "lịch trình chuyến đi", "Let's save a digital copy of our travel itinerary.", ""),
+                    new WordSeed("milestone", "/ˈmaɪl.stoʊn/", "cột mốc quan trọng", "Passing production testing is our next key milestone.", ""),
+                    new WordSeed("resilient", "/rɪˈzɪl.i.ənt/", "kiên cường, dẻo dai", "Healthy habits build a resilient mind and body.", ""),
+                    new WordSeed("break the ice", "/breɪk ði aɪs/", "phá vỡ sự ngại ngùng", "A light joke helped break the ice at the workshop.", "")
+            );
+            List<UserVocabulary> deck = new ArrayList<>();
+            for (WordSeed ws : demoSaved) {
+                UserVocabulary uv = new UserVocabulary();
+                uv.setUser(demoUser);
+                uv.setWord(ws.word());
+                uv.setIpa(ws.ipa());
+                uv.setTranslation(ws.translation());
+                uv.setExample(ws.example());
+                deck.add(uv);
+            }
+            userVocabularyRepository.saveAll(deck);
+            log.info("Seeded {} personal deck words for demo_student.", deck.size());
+        }
+    }
+
+    private String buildDemoTranscript(String content, double score) {
+        if (content == null) return "";
+        String[] words = content.replaceAll("[^a-zA-Z0-9'\\s]", "").trim().split("\\s+");
+        if (score >= 88 || words.length < 3) {
+            return content;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            if (i > 0) sb.append(' ');
+            if (i == words.length / 2 && score < 75) {
+                sb.append("uh");
+            } else {
+                sb.append(words[i]);
+            }
+        }
+        return sb.toString();
+    }
+
+    private String buildDemoMistakesJson(String content, double score) {
+        Map<String, Object> payload = new HashMap<>();
+        if (content == null) {
+            payload.put("word_analysis", List.of());
+            payload.put("extra_words", List.of());
+            return gson.toJson(payload);
+        }
+        String[] words = content.replaceAll("[^a-zA-Z0-9'\\s]", "").trim().split("\\s+");
+        List<Map<String, String>> items = new ArrayList<>();
+        int errorIdx = score >= 88 ? -1 : (words.length / 2);
+        int secondErrorIdx = score < 72 && words.length > 4 ? 1 : -1;
+
+        for (int i = 0; i < words.length; i++) {
+            Map<String, String> entry = new HashMap<>();
+            entry.put("word", words[i]);
+            if (i == errorIdx || i == secondErrorIdx) {
+                entry.put("status", score < 70 ? "missing" : "wrong");
+                entry.put("expected", words[i]);
+                entry.put("actual", score < 70 ? "" : "uh");
+            } else {
+                entry.put("status", "correct");
+            }
+            items.add(entry);
+        }
+        payload.put("word_analysis", items);
+        payload.put("extra_words", List.of());
+        return gson.toJson(payload);
+    }
+}

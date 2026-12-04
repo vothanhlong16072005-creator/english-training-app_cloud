@@ -4,7 +4,23 @@ import { saveToken, saveUser } from "./authUtils";
 import { api } from "./apiClient";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { AudioLines, CheckCircle2, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { AudioLines, CheckCircle2, Eye, EyeOff, AlertCircle, Sparkles } from "lucide-react";
+
+const persistAuthPayload = (data) => {
+  if (data.token) {
+    saveToken(data.token);
+  }
+  saveUser({
+    userId: data.userId,
+    username: data.username,
+    email: data.email || null,
+    role: data.role,
+    avatarUrl: data.avatarUrl || null,
+    coverUrl: data.coverUrl || null,
+    bio: data.bio || null,
+    dailyGoal: data.dailyGoal || 10,
+  });
+};
 
 const Login = () => {
   const [username, setUsername] = useState("");
@@ -28,19 +44,32 @@ const Login = () => {
       }
 
       const data = await res.json();
-
-      if (data.token) {
-        saveToken(data.token);
-      }
-
-      saveUser({
-        userId: data.userId,
-        username: data.username,
-        role: data.role,
-        avatarUrl: data.avatarUrl || null,
-      });
-
+      persistAuthPayload(data);
       window.location.href = "/";
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setUsername("demo_student");
+    setPassword("Demo@2026");
+    setError("");
+    setIsLoading(true);
+    try {
+      const res = await api.post(
+        "/api/auth/login",
+        { username: "demo_student", password: "Demo@2026" },
+        false
+      );
+      if (!res.ok) {
+        throw new Error(t("login.errorCredentials"));
+      }
+      const data = await res.json();
+      persistAuthPayload(data);
+      window.location.href = "/account";
     } catch (err) {
       setError(err.message);
     } finally {
@@ -63,17 +92,7 @@ const Login = () => {
       }
 
       const data = await res.json();
-
-      if (data.token) {
-        saveToken(data.token);
-      }
-
-      saveUser({
-        userId: data.userId,
-        username: data.username,
-        role: data.role,
-        avatarUrl: data.avatarUrl || null,
-      });
+      persistAuthPayload(data);
       window.location.href = "/";
     } catch (err) {
       setError(err.message);
@@ -185,9 +204,20 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2.5 text-sm font-bold text-white shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2.5 text-sm font-bold text-white shadow-xs disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {isLoading ? t("login.loading") : t("login.submit")}
+            </button>
+
+            {/* Instant Demo Student Quick Access */}
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={isLoading}
+              className="w-full rounded-xl border border-[var(--banner-border)]/40 bg-[var(--accent-soft)] hover:bg-[var(--banner-surface)]/30 px-4 py-2.5 text-xs font-bold text-[var(--accent-primary)] flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t("login.demoBtn")}</span>
             </button>
           </form>
 

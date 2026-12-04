@@ -53,6 +53,8 @@
     "filterAll": "Tất cả",
     "filterInProgress": "Đang học",
     "filterCompleted": "Đã hoàn thành",
+    "levelFilterLabel": "Trình độ CEFR:",
+    "levelAll": "Tất cả trình độ",
     "badgeVideo": "Video Shadowing",
     "badgeInProgress": "Đang học",
     "badgeCompleted": "Hoàn thành",
@@ -119,7 +121,8 @@
     "registerNow": "Đăng ký miễn phí",
     "errorCredentials": "Tài khoản hoặc mật khẩu không chính xác",
     "errorGoogle": "Đăng nhập bằng Google thất bại",
-    "errorGoogleRetry": "Đăng nhập bằng Google thất bại, vui lòng thử lại"
+    "errorGoogleRetry": "Đăng nhập bằng Google thất bại, vui lòng thử lại",
+    "demoBtn": "Trải nghiệm nhanh tài khoản Demo (demo_student)"
   },
   "register": {
     "title": "Tạo tài khoản mới",
@@ -170,7 +173,34 @@
     "perfectPron": "Phát âm chuẩn xác!",
     "deleteConfirm": "Xóa từ này khỏi sổ của bạn?",
     "errorLoadHistory": "Không thể tải lịch sử luyện tập",
-    "lessonLabel": "Bài học"
+    "lessonLabel": "Bài học",
+    "changeCover": "Đổi ảnh bìa",
+    "uploadCoverBtn": "Tải ảnh lên Cloudinary",
+    "uploadingCover": "Đang tải lên...",
+    "presetCovers": "Giao diện mẫu",
+    "editProfile": "Chỉnh sửa hồ sơ",
+    "bioLabel": "Giới thiệu bản thân",
+    "bioPlaceholder": "Chia sẻ mục tiêu học tiếng Anh của bạn...",
+    "dailyGoalLabel": "Mục tiêu câu / ngày",
+    "saveProfile": "Lưu thay đổi",
+    "savingProfile": "Đang lưu...",
+    "profileUpdated": "Đã cập nhật hồ sơ thành công",
+    "charts": {
+      "trendTitle": "Xu hướng điểm phát âm",
+      "trendSubtitle": "Diễn biến {{count}} lượt luyện nói gần nhất",
+      "avgLine": "Trung bình: {{score}}%",
+      "noChartData": "Hãy luyện ít nhất 1 câu để mở khóa biểu đồ thống kê.",
+      "weeklyTitle": "Tần suất luyện tập 7 ngày",
+      "weeklySubtitle": "Số câu mỗi ngày so với mục tiêu ({{goal}} câu/ngày)",
+      "todayTotal": "Hôm nay: {{count}} câu",
+      "accuracyTitle": "Phân bổ độ chính xác",
+      "accuracySubtitle": "Tỷ lệ đạt chuẩn trên tổng lượt thu âm",
+      "tierMastered": "Xuất sắc (>=85%)",
+      "tierDeveloping": "Đang tiến bộ (60-84%)",
+      "tierRetry": "Cần luyện thêm (<60%)",
+      "deckGoalTitle": "Từ vựng cá nhân",
+      "goalProgress": "{{count}} từ trong sổ tay đám mây"
+    }
   },
   "historyPage": {
     "backHome": "Về trang chủ",

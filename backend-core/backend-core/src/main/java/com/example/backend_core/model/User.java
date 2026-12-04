@@ -47,7 +47,15 @@ public class User {
 
     @Column(name = "avatar_url")
     private String avatarUrl; // ảnh đại diện từ Google
-    
+
+    @Column(name = "cover_url")
+    private String coverUrl; // ảnh bìa profile (Cloudinary URL hoặc preset)
+
+    @Column(length = 240)
+    private String bio;
+
+    @Column(name = "daily_goal")
+    private Integer dailyGoal;
 
     @PrePersist
     protected void onCreate() {

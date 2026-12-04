@@ -49,15 +49,7 @@ public class UserService {
         }
 
         String token = jwtUtil.generateToken(username, user.getRole());
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("token", token);
-        result.put("userId", user.getId());
-        result.put("username", user.getUsername());
-        result.put("role", user.getRole());
-        result.put("avatarUrl", user.getAvatarUrl()); // null nếu không có avatar
-
-        return result;
+        return buildAuthResponse(user, token);
     }
     
     
@@ -113,17 +105,31 @@ public class UserService {
             }
 
             String token = jwtUtil.generateToken(user.getUsername(), user.getRole());
-            Map<String, Object> result = new HashMap<>();
-            result.put("token", token);
-            result.put("userId", user.getId());
-            result.put("username", user.getUsername());
-            result.put("role", user.getRole());
-            result.put("avatarUrl", user.getAvatarUrl()); // URL ảnh từ Google
-            return result;
+            return buildAuthResponse(user, token);
 
         } catch (Exception e) {
             throw new RuntimeException("Google login failed: " + e.getMessage());
         }
+    }
+
+    public static Map<String, Object> toSafeProfileMap(User user) {
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("userId", user.getId());
+        profile.put("username", user.getUsername());
+        profile.put("email", user.getEmail());
+        profile.put("role", user.getRole());
+        profile.put("avatarUrl", user.getAvatarUrl());
+        profile.put("coverUrl", user.getCoverUrl());
+        profile.put("bio", user.getBio());
+        profile.put("dailyGoal", user.getDailyGoal() != null ? user.getDailyGoal() : 10);
+        profile.put("createdAt", user.getCreatedAt() != null ? user.getCreatedAt().toString() : null);
+        return profile;
+    }
+
+    private Map<String, Object> buildAuthResponse(User user, String token) {
+        Map<String, Object> result = toSafeProfileMap(user);
+        result.put("token", token);
+        return result;
     }
     
 }

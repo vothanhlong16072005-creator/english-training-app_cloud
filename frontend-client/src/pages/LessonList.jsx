@@ -22,6 +22,7 @@ export default function LessonList() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("all"); // all | inProgress | completed
+  const [levelFilter, setLevelFilter] = useState("all"); // all | A1 | A2 | B1 | B2
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -52,16 +53,22 @@ export default function LessonList() {
       const matchesSearch =
         !searchQuery.trim() ||
         lesson.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lesson.description?.toLowerCase().includes(searchQuery.toLowerCase());
+        lesson.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lesson.category?.toLowerCase().includes(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
+
+      if (levelFilter !== "all") {
+        const lessonLevel = (lesson.level || "A2").toUpperCase();
+        if (lessonLevel !== levelFilter) return false;
+      }
 
       const prog = progressMap.get(String(lesson.id));
       if (filterMode === "inProgress") return prog && !prog.completed;
       if (filterMode === "completed") return prog && prog.completed;
       return true;
     });
-  }, [lessons, searchQuery, filterMode, progressMap]);
+  }, [lessons, searchQuery, filterMode, levelFilter, progressMap]);
 
   const getYouTubeId = (lesson) => {
     if (lesson.videoId) return lesson.videoId;
@@ -257,7 +264,7 @@ export default function LessonList() {
             </div>
             <div>
               <div className="font-mono-ipa text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
-                790+
+                890+
               </div>
               <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
                 {t("metrics.sentencesCount")}
@@ -341,6 +348,33 @@ export default function LessonList() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* CEFR Level Filter Strip */}
+        <div className="flex flex-wrap items-center gap-2 mb-7">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1">
+            {t("lessonList.levelFilterLabel")}
+          </span>
+          {[
+            { key: "all", label: t("lessonList.levelAll") },
+            { key: "A1", label: "A1 · Beginner" },
+            { key: "A2", label: "A2 · Elementary" },
+            { key: "B1", label: "B1 · Intermediate" },
+            { key: "B2", label: "B2 · Upper-Int" },
+          ].map((lvl) => (
+            <button
+              key={lvl.key}
+              type="button"
+              onClick={() => setLevelFilter(lvl.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                levelFilter === lvl.key
+                  ? "bg-[var(--banner-surface)] text-[var(--banner-text)] border-[var(--banner-border)] shadow-xs"
+                  : "bg-[var(--surface-bg)] text-[var(--text-secondary)] border-[var(--border-color)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {lvl.label}
+            </button>
+          ))}
         </div>
 
         {/* Loading State (Skeleton Cards matching real geometry) */}
@@ -438,7 +472,10 @@ export default function LessonList() {
                   <div className="p-5 flex flex-col flex-1">
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-bold">
-                        {t("lessonList.badgeVideo")}
+                        {lesson.category || t("lessonList.badgeVideo")}
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-primary)] font-mono-ipa text-[11px] font-bold">
+                        {lesson.level || "A2"}
                       </span>
                     </div>
 

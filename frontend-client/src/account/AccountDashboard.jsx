@@ -3,14 +3,52 @@ import { useNavigate } from "react-router-dom";
 import { api, BASE_URL } from "../auth/apiClient";
 import { getUser, logout } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
+import { Camera, Check, Pencil, Sparkles, X } from "lucide-react";
+import ProfileAnalyticsCharts from "./ProfileAnalyticsCharts";
+
+const COVER_PRESETS = [
+    {
+        key: "preset:coral-editorial",
+        label: "Coral Pink",
+        style: "linear-gradient(135deg, #FF85B3 0%, #FFB3D1 52%, #D61F69 100%)",
+    },
+    {
+        key: "preset:berry-studio",
+        label: "Berry Rose",
+        style: "linear-gradient(135deg, #9F1239 0%, #D61F69 55%, #FB7185 100%)",
+    },
+    {
+        key: "preset:blush-grid",
+        label: "Soft Blush",
+        style: "linear-gradient(135deg, #FFE4F0 0%, #FFC2DC 55%, #FF85B3 100%)",
+    },
+    {
+        key: "preset:midnight-ink",
+        label: "Midnight Studio",
+        style: "linear-gradient(135deg, #1E1B2E 0%, #3B182E 60%, #831843 100%)",
+    },
+];
 
 // ─── Helpers dùng chung ───────────────────────────────────────────────────────
 function parseMistakes(raw) {
     if (!raw) return { missing_words: [], wrong_words: [] };
     try {
         const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (Array.isArray(parsed)) {
+            return {
+                missing_words: parsed
+                    .filter((w) => w.status === "wrong" || w.status === "missing")
+                    .map((w) => w.word || w.expected)
+                    .filter(Boolean),
+                wrong_words: [],
+            };
+        }
+        const wordList = Array.isArray(parsed.word_analysis) ? parsed.word_analysis : [];
         return {
-            missing_words: (parsed.word_analysis || []).filter(w => w.status === "wrong").map(w => w.word),
+            missing_words: wordList
+                .filter((w) => w.status === "wrong" || w.status === "missing")
+                .map((w) => w.word || w.expected)
+                .filter(Boolean),
             wrong_words: parsed.extra_words || [],
         };
     } catch {
@@ -743,6 +781,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
 export default function AccountDashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(getUser());
+    const userId = user?.userId || user?.id;
     const { t } = useTranslation();
 
     const [activeTab, setActiveTab] = useState("overview");
@@ -753,8 +792,52 @@ export default function AccountDashboard() {
     const [vocabLoading, setVocabLoading] = useState(true);
     const [authExpired, setAuthExpired] = useState(false);
 
+    // Cover & Profile editing state
+    const coverInputRef = useRef(null);
+    const [showCoverMenu, setShowCoverMenu] = useState(false);
+    const [uploadingCover, setUploadingCover] = useState(false);
+    const [coverError, setCoverError] = useState("");
+    const [isEditingProfile, setIsEditingProfile] = useState(false);
+    const [bioDraft, setBioDraft] = useState(user?.bio || "");
+    const [goalDraft, setGoalDraft] = useState(user?.dailyGoal || 10);
+    const [savingProfile, setSavingProfile] = useState(false);
+    const [profileNotice, setProfileNotice] = useState("");
+
+    const persistLocalUser = (patch) => {
+        setUser((prev) => {
+            const next = { ...(prev || {}), ...patch };
+            try {
+                const stored = JSON.parse(localStorage.getItem("user") || "{}");
+                localStorage.setItem("user", JSON.stringify({ ...stored, ...patch }));
+            } catch {
+                // ignore storage write failure
+            }
+            return next;
+        });
+    };
+
     useEffect(() => {
-        if (!user) { navigate("/login"); return; }
+        if (!userId) { navigate("/login"); return; }
+
+        api.get("/api/users/me")
+            .then((res) => (res.ok ? res.json() : null))
+            .then((profile) => {
+                if (profile && profile.username) {
+                    persistLocalUser({
+                        userId: profile.userId,
+                        username: profile.username,
+                        email: profile.email || null,
+                        role: profile.role,
+                        avatarUrl: profile.avatarUrl || null,
+                        coverUrl: profile.coverUrl || null,
+                        bio: profile.bio || null,
+                        dailyGoal: profile.dailyGoal || 10,
+                    });
+                    setBioDraft(profile.bio || "");
+                    setGoalDraft(profile.dailyGoal || 10);
+                }
+            })
+            .catch(() => {});
 
         api.get("/api/evaluate/history")
             .then(res => {
@@ -781,7 +864,7 @@ export default function AccountDashboard() {
             .then(data => { if (Array.isArray(data)) setSavedWords(data); })
             .catch(() => {})
             .finally(() => setVocabLoading(false));
-    }, [user, navigate, t]);
+    }, [userId, navigate, t]);
 
     const handleDeleteWord = useCallback(async (id) => {
         if (!window.confirm(t("account.deleteConfirm"))) return;
@@ -790,8 +873,87 @@ export default function AccountDashboard() {
     }, [t]);
 
     const handleAvatarUploaded = (newAvatarUrl) => {
-        setUser(prev => ({ ...prev, avatarUrl: newAvatarUrl }));
+        persistLocalUser({ avatarUrl: newAvatarUrl });
     };
+
+    const handleCoverFileChange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setCoverError("");
+        if (!file.type.startsWith("image/")) {
+            setCoverError("Chỉ chấp nhận file ảnh (jpg, png, webp...)");
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            setCoverError("Ảnh bìa tối đa 8MB");
+            return;
+        }
+        setUploadingCover(true);
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${BASE_URL}/api/users/${userId}/cover`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || "Upload failed");
+            }
+            const data = await res.json();
+            persistLocalUser({ coverUrl: data.coverUrl });
+            setShowCoverMenu(false);
+        } catch (err) {
+            setCoverError(err.message);
+        } finally {
+            setUploadingCover(false);
+            if (coverInputRef.current) coverInputRef.current.value = "";
+        }
+    };
+
+    const handlePresetCoverSelect = async (presetKey) => {
+        setCoverError("");
+        try {
+            const res = await api.patch(`/api/users/${userId}/profile`, { coverUrl: presetKey });
+            if (!res.ok) throw new Error("Failed to update cover preset");
+            const updated = await res.json();
+            persistLocalUser({ coverUrl: updated.coverUrl });
+            setShowCoverMenu(false);
+        } catch (err) {
+            setCoverError(err.message);
+        }
+    };
+
+    const handleSaveProfile = async (e) => {
+        e.preventDefault();
+        setSavingProfile(true);
+        setProfileNotice("");
+        try {
+            const res = await api.patch(`/api/users/${userId}/profile`, {
+                bio: bioDraft,
+                dailyGoal: Number(goalDraft) || 10,
+            });
+            if (!res.ok) throw new Error("Failed to save profile");
+            const updated = await res.json();
+            persistLocalUser({
+                bio: updated.bio || null,
+                dailyGoal: updated.dailyGoal || 10,
+            });
+            setIsEditingProfile(false);
+            setProfileNotice(t("account.profileUpdated"));
+            setTimeout(() => setProfileNotice(""), 3000);
+        } catch (err) {
+            setCoverError(err.message);
+        } finally {
+            setSavingProfile(false);
+        }
+    };
+
+    const isUploadedCoverUrl = typeof user?.coverUrl === "string" && user.coverUrl.startsWith("http");
+    const activeCoverPreset =
+        COVER_PRESETS.find((p) => p.key === user?.coverUrl) || COVER_PRESETS[0];
 
     // Xác định email hiển thị
     const displayEmail = user?.email || (user?.username?.includes("@") ? user.username : t("account.noEmail"));
@@ -820,17 +982,112 @@ export default function AccountDashboard() {
                     </div>
                 )}
 
-                {/* Profile Header with Coral-Pink Cover Band */}
-                <div className="mb-6 rounded-2xl border overflow-hidden shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
-                    <div className="h-20 bg-[var(--banner-surface)] border-b border-[var(--banner-border)] px-6 flex items-center justify-end">
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[var(--cta-ink)] text-[var(--cta-ink-text)]">
-                            EnglishMaster Profile
-                        </span>
-                    </div>
-                    <div className="px-6 pb-6 sm:px-8 sm:pb-8 flex flex-col sm:flex-row items-center sm:items-end gap-5 -mt-10">
-                        <UploadableAvatar user={user} onUploadSuccess={handleAvatarUploaded} />
+                {/* Profile Header with Uploadable Cloudinary Cover Photo & Fixed Avatar Alignment */}
+                <div className="mb-4 rounded-2xl border overflow-visible shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
+                    <div
+                        className="relative h-36 sm:h-44 rounded-t-2xl overflow-hidden border-b border-[var(--banner-border)]"
+                        style={!isUploadedCoverUrl ? { background: activeCoverPreset.style } : undefined}
+                    >
+                        {isUploadedCoverUrl && (
+                            <img
+                                src={user.coverUrl}
+                                alt="Profile cover"
+                                className="w-full h-full object-cover"
+                            />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15 pointer-events-none" />
 
-                        <div className="flex-1 min-w-0 text-center sm:text-left pt-2">
+                        <div className="relative z-10 h-full px-5 py-4 flex items-start justify-between gap-3">
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[var(--cta-ink)] text-[var(--cta-ink-text)] shadow-xs">
+                                EnglishMaster Profile
+                            </span>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowCoverMenu((prev) => !prev)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121117]/80 hover:bg-[#121117] text-white text-xs font-bold backdrop-blur-sm transition-colors cursor-pointer"
+                            >
+                                <Camera className="w-3.5 h-3.5" />
+                                <span>{t("account.changeCover")}</span>
+                            </button>
+                        </div>
+
+                        <input
+                            ref={coverInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleCoverFileChange}
+                        />
+                    </div>
+
+                    {/* Cover Picker Popover Bar */}
+                    {showCoverMenu && (
+                        <div className="px-6 py-4 bg-[var(--surface-bg-muted)] border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1">
+                                    {t("account.presetCovers")}:
+                                </span>
+                                {COVER_PRESETS.map((preset) => {
+                                    const active = user?.coverUrl === preset.key || (!user?.coverUrl && preset.key === "preset:coral-editorial");
+                                    return (
+                                        <button
+                                            key={preset.key}
+                                            type="button"
+                                            onClick={() => handlePresetCoverSelect(preset.key)}
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                                                active
+                                                    ? "border-[var(--accent-primary)] bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+                                                    : "border-[var(--border-color)] bg-[var(--surface-bg)]/70 text-[var(--text-secondary)] hover:border-[var(--accent-border)]"
+                                            }`}
+                                        >
+                                            <span
+                                                className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                                style={{ background: preset.style }}
+                                            />
+                                            <span>{preset.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    disabled={uploadingCover}
+                                    onClick={() => coverInputRef.current?.click()}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    <span>
+                                        {uploadingCover ? t("account.uploadingCover") : t("account.uploadCoverBtn")}
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCoverMenu(false)}
+                                    className="p-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                                    aria-label="Close"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {coverError && (
+                        <div className="px-6 py-2 bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs font-semibold border-b border-[var(--status-danger)]/20">
+                            {coverError}
+                        </div>
+                    )}
+
+                    {/* Avatar pulls above cover seam cleanly; name & email remain strictly inside white/surface area */}
+                    <div className="px-6 pb-6 sm:px-8 sm:pb-7 flex flex-col sm:flex-row items-center sm:items-end gap-5">
+                        <div className="-mt-12 sm:-mt-14 relative z-10 shrink-0 rounded-2xl ring-4 ring-[var(--surface-bg)] bg-[var(--surface-bg)]">
+                            <UploadableAvatar user={user} onUploadSuccess={handleAvatarUploaded} />
+                        </div>
+
+                        <div className="flex-1 min-w-0 text-center sm:text-left pt-1 sm:pt-3">
                             <div className="flex items-center justify-center sm:justify-start gap-3 flex-wrap">
                                 <h1 className="truncate text-xl sm:text-2xl font-black text-[var(--text-primary)]">
                                     {user?.username}
@@ -857,6 +1114,80 @@ export default function AccountDashboard() {
                             {t("account.logout")}
                         </button>
                     </div>
+                </div>
+
+                {/* Bio, Daily Goal & Inline Profile Settings */}
+                <div className="mb-6 editorial-card rounded-2xl px-6 py-4 flex flex-col gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                            <p className="text-sm text-[var(--text-secondary)]">
+                                {user?.bio || t("account.bioPlaceholder")}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)] font-bold">
+                                    {t("account.dailyGoalLabel")}: {user?.dailyGoal || 10}
+                                </span>
+                                {profileNotice && (
+                                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-semibold">
+                                        <Check className="w-3.5 h-3.5" />
+                                        {profileNotice}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsEditingProfile((v) => !v)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] text-xs font-bold text-[var(--text-primary)] shrink-0 transition-colors cursor-pointer"
+                        >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>{t("account.editProfile")}</span>
+                        </button>
+                    </div>
+
+                    {isEditingProfile && (
+                        <form
+                            onSubmit={handleSaveProfile}
+                            className="pt-3 border-t border-[var(--border-color)] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+                        >
+                            <div className="sm:col-span-7">
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                                    {t("account.bioLabel")}
+                                </label>
+                                <input
+                                    type="text"
+                                    maxLength={240}
+                                    value={bioDraft}
+                                    onChange={(e) => setBioDraft(e.target.value)}
+                                    placeholder={t("account.bioPlaceholder")}
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                                />
+                            </div>
+                            <div className="sm:col-span-3">
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                                    {t("account.dailyGoalLabel")}
+                                </label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={100}
+                                    value={goalDraft}
+                                    onChange={(e) => setGoalDraft(e.target.value)}
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                                />
+                            </div>
+                            <div className="sm:col-span-2 flex gap-2">
+                                <button
+                                    type="submit"
+                                    disabled={savingProfile}
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                                >
+                                    {savingProfile ? t("account.savingProfile") : t("account.saveProfile")}
+                                </button>
+                            </div>
+                        </form>
+                    )}
                 </div>
 
                 {/* Tabs */}
@@ -907,7 +1238,15 @@ export default function AccountDashboard() {
                 {/* Tab Content */}
                 <div>
                     {activeTab === "overview" && (
-                        <OverviewTab history={history} savedWords={savedWords} t={t} />
+                        <>
+                            <ProfileAnalyticsCharts
+                                history={history}
+                                savedWords={savedWords}
+                                dailyGoal={user?.dailyGoal || 10}
+                                t={t}
+                            />
+                            <OverviewTab history={history} savedWords={savedWords} t={t} />
+                        </>
                     )}
                     {activeTab === "history" && (
                         <HistoryTab history={history} loading={historyLoading} error={historyError} t={t} />

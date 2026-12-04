@@ -59,8 +59,12 @@ const Register = () => {
       saveUser({
         userId: loginData.userId,
         username: loginData.username,
+        email: loginData.email || email,
         role: loginData.role,
         avatarUrl: loginData.avatarUrl || null,
+        coverUrl: loginData.coverUrl || null,
+        bio: loginData.bio || null,
+        dailyGoal: loginData.dailyGoal || 10,
       });
 
       window.location.href = "/";
@@ -94,8 +98,12 @@ const Register = () => {
       saveUser({
         userId: data.userId,
         username: data.username,
+        email: data.email || null,
         role: data.role,
         avatarUrl: data.avatarUrl || null,
+        coverUrl: data.coverUrl || null,
+        bio: data.bio || null,
+        dailyGoal: data.dailyGoal || 10,
       });
       window.location.href = "/";
     } catch (err) {

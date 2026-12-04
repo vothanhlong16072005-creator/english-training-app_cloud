@@ -8,6 +8,8 @@ public class LessonRequest {
     private String title;
     private String description;
     private String youtubeUrl;
+    private String level;
+    private String category;
 	public String getTitle() {
 		return title;
 	}
@@ -25,6 +27,18 @@ public class LessonRequest {
 	}
 	public void setYoutubeUrl(String youtubeUrl) {
 		this.youtubeUrl = youtubeUrl;
+	}
+	public String getLevel() {
+		return level;
+	}
+	public void setLevel(String level) {
+		this.level = level;
+	}
+	public String getCategory() {
+		return category;
+	}
+	public void setCategory(String category) {
+		this.category = category;
 	}
     
     

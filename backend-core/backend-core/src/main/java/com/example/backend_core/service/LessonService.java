@@ -136,6 +136,12 @@ public class LessonService {
         // 3. Cập nhật thông tin cơ bản (Dù đổi link hay không thì vẫn phải cập nhật mấy cái này)
         existing.setTitle(updated.getTitle());
         existing.setDescription(updated.getDescription());
+        if (updated.getLevel() != null) {
+            existing.setLevel(updated.getLevel());
+        }
+        if (updated.getCategory() != null) {
+            existing.setCategory(updated.getCategory());
+        }
         
         if (isUrlChanged) {
             existing.setYoutubeUrl(updated.getYoutubeUrl());

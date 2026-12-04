@@ -33,6 +33,50 @@ const TopicIcon = ({ name, id }) => {
     );
   }
 
+  // Thành ngữ giao tiếp (kiểm tra trước 'giao tiếp')
+  if (norm.includes("thành ngữ") || norm.includes("idiom")) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-fuchsia-500/15 to-pink-500/10 border border-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center shadow-sm">
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+        </svg>
+      </div>
+    );
+  }
+
+  // Công nghệ thông tin & AI
+  if (norm.includes("công nghệ") || norm.includes("tech") || norm.includes("ai")) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500/15 to-pink-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-sm">
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25zm.75-12h9v9h-9v-9z" />
+        </svg>
+      </div>
+    );
+  }
+
+  // Học tập & Đại học
+  if (norm.includes("học tập") || norm.includes("đại học") || norm.includes("academic")) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500/15 to-purple-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400 flex items-center justify-center shadow-sm">
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
+        </svg>
+      </div>
+    );
+  }
+
+  // Sức khỏe & Lối sống
+  if (norm.includes("sức khỏe") || norm.includes("lối sống") || norm.includes("health")) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-teal-500/15 to-emerald-500/10 border border-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center shadow-sm">
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+        </svg>
+      </div>
+    );
+  }
+
   // Giao tiếp cơ bản
   if (norm.includes("giao tiếp") || norm.includes("communication") || id === 3) {
     return (
@@ -284,6 +328,68 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
   );
 }
 
+// Shared bilingual metadata resolver for all curated tracks
+const getTopicLocalizedMeta = (topic, isEn, fallbackDesc) => {
+  if (!topic) return { name: "", description: fallbackDesc };
+  if (!isEn) return { name: topic.name, description: topic.description || fallbackDesc };
+  const norm = (topic.name || "").toLowerCase();
+  if (norm.includes("thành ngữ")) {
+    return {
+      name: "Idioms & Natural Expressions",
+      description: "High-impact idioms native speakers use in daily and workplace dialogue.",
+    };
+  }
+  if (norm.includes("công nghệ")) {
+    return {
+      name: "Tech & Cloud Engineering",
+      description: "Software, cloud infrastructure, security, and AI vocabulary for developers.",
+    };
+  }
+  if (norm.includes("học tập") || norm.includes("đại học")) {
+    return {
+      name: "Academic & Campus Life",
+      description: "University, research, presentations, and study fluency vocabulary.",
+    };
+  }
+  if (norm.includes("sức khỏe") || norm.includes("lối sống")) {
+    return {
+      name: "Health & Wellness",
+      description: "Nutrition, fitness, mindfulness, and balanced lifestyle expressions.",
+    };
+  }
+  if (norm.includes("động vật") || topic.id === 1) {
+    return {
+      name: "Animals & Wildlife",
+      description: "Essential vocabulary and phonetics for wildlife and domestic fauna.",
+    };
+  }
+  if (norm.includes("trái cây") || norm.includes("thực phẩm") || topic.id === 2) {
+    return {
+      name: "Fruits & Food",
+      description: "Common daily terms for fresh fruits, cuisines, and nourishment.",
+    };
+  }
+  if (norm.includes("giao tiếp") || topic.id === 3) {
+    return {
+      name: "Everyday Communication",
+      description: "Foundational conversational expressions for fluent interactions.",
+    };
+  }
+  if (norm.includes("công việc") || norm.includes("nghề") || topic.id === 4) {
+    return {
+      name: "Work & Careers",
+      description: "Professional terminology for modern workplace and career mastery.",
+    };
+  }
+  if (norm.includes("du lịch") || topic.id === 5) {
+    return {
+      name: "Travel & Exploration",
+      description: "Practical language guides for global navigation and travel contexts.",
+    };
+  }
+  return { name: topic.name, description: topic.description || fallbackDesc };
+};
+
 // ─────────────────────────────────────────────
 // VIEW 1: LƯỚI CHUYÊN MỤC CHUẨN (CURATED TRACKS)
 // ─────────────────────────────────────────────
@@ -291,27 +397,11 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
 
-  const getTopicDisplayName = (topic) => {
-    if (!isEn) return topic.name;
-    const norm = (topic.name || "").toLowerCase();
-    if (norm.includes("động vật") || topic.id === 1) return "Animals & Wildlife";
-    if (norm.includes("trái cây") || norm.includes("thực phẩm") || topic.id === 2) return "Fruits & Food";
-    if (norm.includes("giao tiếp") || topic.id === 3) return "Everyday Communication";
-    if (norm.includes("công việc") || norm.includes("nghề") || topic.id === 4) return "Work & Careers";
-    if (norm.includes("du lịch") || topic.id === 5) return "Travel & Exploration";
-    return topic.name;
-  };
+  const getTopicDisplayName = (topic) =>
+    getTopicLocalizedMeta(topic, isEn, t("vocabularyPage.defaultTrackDesc")).name;
 
-  const getTopicDisplayDesc = (topic) => {
-    if (!isEn) return topic.description || t("vocabularyPage.defaultTrackDesc");
-    const norm = (topic.name || "").toLowerCase();
-    if (norm.includes("động vật") || topic.id === 1) return "Essential vocabulary and phonetics for wildlife and domestic fauna.";
-    if (norm.includes("trái cây") || topic.id === 2) return "Common daily terms for fresh fruits, cuisines, and nourishment.";
-    if (norm.includes("giao tiếp") || topic.id === 3) return "Foundational conversational expressions for fluent interactions.";
-    if (norm.includes("công việc") || topic.id === 4) return "Professional terminology for modern workplace and career mastery.";
-    if (norm.includes("du lịch") || topic.id === 5) return "Practical language guides for global navigation and travel contexts.";
-    return topic.description || t("vocabularyPage.defaultTrackDesc");
-  };
+  const getTopicDisplayDesc = (topic) =>
+    getTopicLocalizedMeta(topic, isEn, t("vocabularyPage.defaultTrackDesc")).description;
 
   if (topics.length === 0) {
     return (
@@ -569,17 +659,8 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
   const [search, setSearch] = useState("");
   const isEn = i18n.language === "en";
 
-  const getTopicDisplayName = (tObj) => {
-    if (!tObj) return "";
-    if (!isEn) return tObj.name;
-    const norm = (tObj.name || "").toLowerCase();
-    if (norm.includes("động vật") || tObj.id === 1) return "Animals & Wildlife";
-    if (norm.includes("trái cây") || norm.includes("thực phẩm") || tObj.id === 2) return "Fruits & Food";
-    if (norm.includes("giao tiếp") || tObj.id === 3) return "Everyday Communication";
-    if (norm.includes("công việc") || norm.includes("nghề") || tObj.id === 4) return "Work & Careers";
-    if (norm.includes("du lịch") || tObj.id === 5) return "Travel & Exploration";
-    return tObj.name;
-  };
+  const getTopicDisplayName = (tObj) =>
+    getTopicLocalizedMeta(tObj, isEn, "").name;
 
   const filteredWords = useMemo(() => {
     if (!search.trim()) return words;

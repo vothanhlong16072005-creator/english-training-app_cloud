@@ -62,8 +62,10 @@ public class LessonController {
         lesson.setDescription(request.getDescription());
         lesson.setYoutubeUrl(request.getYoutubeUrl());
         lesson.setVideoId(extractVideoId(request.getYoutubeUrl()));
+        lesson.setLevel(request.getLevel());
+        lesson.setCategory(request.getCategory());
 
-        return ResponseEntity.ok(lessonService.createLesson(lesson)); // ← đổi chỗ này
+        return ResponseEntity.ok(lessonService.createLesson(lesson));
     }
 
     // PUT /api/lessons/{id}
@@ -75,6 +77,8 @@ public class LessonController {
         updated.setDescription(request.getDescription());
         updated.setYoutubeUrl(request.getYoutubeUrl());
         updated.setVideoId(extractVideoId(request.getYoutubeUrl()));
+        updated.setLevel(request.getLevel());
+        updated.setCategory(request.getCategory());
         return ResponseEntity.ok(lessonService.update(id, updated));
     }
 

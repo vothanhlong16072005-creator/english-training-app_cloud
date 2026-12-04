@@ -37,6 +37,20 @@ public class CloudinaryService {
         return (String) result.get("secure_url");
     }
 
+    public String uploadCover(MultipartFile file, String publicId) throws IOException {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = cloudinary.uploader().upload(
+                file.getBytes(),
+                ObjectUtils.asMap(
+                        "public_id", "covers/" + publicId,
+                        "overwrite", true,
+                        "resource_type", "image",
+                        "transformation", "w_1440,h_420,c_fill,q_auto,f_auto"
+                )
+        );
+        return (String) result.get("secure_url");
+    }
+
     /**
      * Xóa ảnh khỏi Cloudinary theo publicId
      * @param publicId  ví dụ "avatars/user_5"
