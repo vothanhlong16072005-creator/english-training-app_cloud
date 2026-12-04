@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api, BASE_URL } from "../auth/apiClient";
 import { getUser, logout } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
-import { Camera, Check, Pencil, Sparkles, X } from "lucide-react";
+import { BarChart3, Camera, Check, Pencil, Sparkles, X } from "lucide-react";
 import ProfileAnalyticsCharts from "./ProfileAnalyticsCharts";
 
 const COVER_PRESETS = [
@@ -1199,30 +1199,42 @@ export default function AccountDashboard() {
                 </div>
 
                 {/* Tabs */}
-                <div className="mb-6 flex p-1.5 rounded-2xl border bg-[var(--surface-bg-muted)] border-[var(--border-color)]">
+                <div className="mb-6 grid grid-cols-2 sm:flex p-1.5 gap-1 rounded-2xl border bg-[var(--surface-bg-muted)] border-[var(--border-color)]">
                     <button
                         onClick={() => setActiveTab("overview")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
                             activeTab === "overview"
                                 ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
                         </svg>
                         <span>{t("account.tabs.overview")}</span>
                     </button>
 
                     <button
+                        onClick={() => setActiveTab("analytics")}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                            activeTab === "analytics"
+                                ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                    >
+                        <BarChart3 className="w-4 h-4 shrink-0" />
+                        <span>{t("account.tabs.analytics")}</span>
+                    </button>
+
+                    <button
                         onClick={() => setActiveTab("history")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
                             activeTab === "history"
                                 ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>{t("account.tabs.history")}</span>
@@ -1230,13 +1242,13 @@ export default function AccountDashboard() {
 
                     <button
                         onClick={() => setActiveTab("vocabulary")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
                             activeTab === "vocabulary"
                                 ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
                         </svg>
                         <span>{t("account.tabs.saved")}</span>
@@ -1246,15 +1258,15 @@ export default function AccountDashboard() {
                 {/* Tab Content */}
                 <div>
                     {activeTab === "overview" && (
-                        <>
-                            <ProfileAnalyticsCharts
-                                history={history}
-                                savedWords={savedWords}
-                                dailyGoal={user?.dailyGoal || 10}
-                                t={t}
-                            />
-                            <OverviewTab history={history} savedWords={savedWords} t={t} />
-                        </>
+                        <OverviewTab history={history} savedWords={savedWords} t={t} />
+                    )}
+                    {activeTab === "analytics" && (
+                        <ProfileAnalyticsCharts
+                            history={history}
+                            savedWords={savedWords}
+                            dailyGoal={user?.dailyGoal || 10}
+                            t={t}
+                        />
                     )}
                     {activeTab === "history" && (
                         <HistoryTab history={history} loading={historyLoading} error={historyError} t={t} />

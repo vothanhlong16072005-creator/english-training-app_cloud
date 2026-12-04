@@ -192,9 +192,9 @@ export default function ProfileAnalyticsCharts({
   }, [tierStats, circumference]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
-      {/* CHART 1: Pronunciation Score Trend (6 cols) */}
-      <div className="lg:col-span-6 editorial-card rounded-2xl p-5 flex flex-col justify-between">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* CHART 1: Full-Width Pronunciation Score Trend */}
+      <div className="lg:col-span-2 editorial-card rounded-2xl p-6 flex flex-col justify-between">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
@@ -228,7 +228,7 @@ export default function ProfileAnalyticsCharts({
             <div className="relative">
               <svg
                 viewBox={`0 0 ${trendW} ${trendH}`}
-                className="w-full h-44 overflow-visible"
+                className="w-full h-56 overflow-visible"
                 role="img"
                 aria-label={t("account.charts.trendTitle")}
               >
@@ -318,8 +318,8 @@ export default function ProfileAnalyticsCharts({
         )}
       </div>
 
-      {/* CHART 2: 7-Day Speaking Activity vs Daily Goal (3 cols) */}
-      <div className="lg:col-span-3 editorial-card rounded-2xl p-5 flex flex-col justify-between">
+      {/* CHART 2: 7-Day Speaking Activity vs Daily Goal (Half Width) */}
+      <div className="editorial-card rounded-2xl p-6 flex flex-col justify-between">
         <div className="mb-3">
           <div className="flex items-center justify-between gap-2 mb-1">
             <div className="flex items-center gap-2">
@@ -397,8 +397,8 @@ export default function ProfileAnalyticsCharts({
         </div>
       </div>
 
-      {/* CHART 3: Accuracy Tier Donut & Deck Progress (3 cols) */}
-      <div className="lg:col-span-3 editorial-card rounded-2xl p-5 flex flex-col justify-between">
+      {/* CHART 3: Accuracy Tier Donut & Deck Progress (Half Width) */}
+      <div className="editorial-card rounded-2xl p-6 flex flex-col justify-between">
         <div className="mb-3">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">

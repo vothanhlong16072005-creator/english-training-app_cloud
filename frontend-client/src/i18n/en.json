@@ -149,6 +149,7 @@
     "noEmail": "No email set",
     "tabs": {
       "overview": "Overview",
+      "analytics": "Analytics",
       "history": "Speaking History",
       "saved": "Saved Words"
     },

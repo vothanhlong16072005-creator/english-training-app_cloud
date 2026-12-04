@@ -84,6 +84,15 @@ export const api = {
         ),
 
     /**
+     * PATCH /api/users/1/profile
+     */
+    patch: (endpoint, body) =>
+        apiClient(
+            endpoint,
+            { method: "PATCH", body: JSON.stringify(body) }
+        ),
+
+    /**
      * DELETE /api/lessons/1
      * const res = await api.delete("/api/lessons/1");
      */

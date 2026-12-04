@@ -19,11 +19,16 @@ class CoreLogicUnitTest {
     @Test
     void normalizeAiBaseUrl_handlesRenderHostAndPorts() {
         assertEquals("http://english-ai:8000", AIService.normalizeAiBaseUrl("english-ai"));
-        assertEquals("https://english-ai.onrender.com:8000",
+        assertEquals("https://english-ai.onrender.com",
                 AIService.normalizeAiBaseUrl("https://english-ai.onrender.com/"));
         assertEquals("http://localhost:8000", AIService.normalizeAiBaseUrl(null));
         assertEquals("http://localhost:8000", AIService.normalizeAiBaseUrl("  "));
         assertEquals("http://custom-ai:9000", AIService.normalizeAiBaseUrl("http://custom-ai:9000/"));
+
+        var candidates = AIService.buildCandidateAiBaseUrls("english-ai-xg5b");
+        assertEquals(2, candidates.size());
+        assertEquals("http://english-ai-xg5b:8000", candidates.get(0));
+        assertEquals("https://english-ai-xg5b.onrender.com", candidates.get(1));
     }
 
     @Test
@@ -58,3 +63,4 @@ class CoreLogicUnitTest {
         }
     }
 }
+

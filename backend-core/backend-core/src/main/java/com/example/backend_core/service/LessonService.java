@@ -58,29 +58,11 @@ public class LessonService {
         Lesson savedLesson = lessonRepository.save(lesson);
 
         String videoId = extractVideoId(lesson.getYoutubeUrl());
-        String url = AIService.normalizeAiBaseUrl(aiBaseUrl) + "/transcript/" + videoId;
-
         try {
-            // Dùng đúng class DTO để hứng Object từ Python
-            TranscriptResponse response = restTemplate.getForObject(url, TranscriptResponse.class);
-
-            if (response != null && response.getSentences() != null) {
-                for (Map<String, Object> item : response.getSentences()) {
-                    Sentence sentence = Sentence.builder()
-                            .content((String) item.get("content"))
-                            .startTime(Double.valueOf(item.get("start_time").toString()))
-                            .endTime(Double.valueOf(item.get("end_time").toString()))
-                            .orderIndex((Integer) item.get("order_index"))
-                            .translation((String) item.get("translation"))
-                            .ipa((String) item.get("ipa"))
-                            .lesson(savedLesson)
-                            .build();
-                    sentenceRepository.save(sentence);
-                }
-            }
+            TranscriptResponse response = fetchTranscript(videoId);
+            saveTranscriptSentences(savedLesson, response);
         } catch (Exception e) {
-            System.out.println("Lỗi triệu hồi AI rồi tiểu tử: " + e.getMessage());
-            // Có thể ném lỗi hoặc xử lý tùy ý
+            System.out.println("Lỗi triệu hồi AI: " + e.getMessage());
         }
 
         return savedLesson;
@@ -160,33 +142,50 @@ public class LessonService {
             // Quét sạch tàn dư cũ
             sentenceRepository.deleteByLesson_Id(id);
 
-            // Khai mở trận pháp, triệu hồi lại AI
             String videoId = extractVideoId(savedLesson.getYoutubeUrl());
-            String url = AIService.normalizeAiBaseUrl(aiBaseUrl) + "/transcript/" + videoId;
 
             try {
-                TranscriptResponse response = restTemplate.getForObject(url, TranscriptResponse.class);
-
-                if (response != null && response.getSentences() != null) {
-                    for (Map<String, Object> item : response.getSentences()) {
-                        Sentence sentence = Sentence.builder()
-                                .content((String) item.get("content"))
-                                .startTime(Double.valueOf(item.get("start_time").toString()))
-                                .endTime(Double.valueOf(item.get("end_time").toString()))
-                                .orderIndex((Integer) item.get("order_index"))
-                                .translation((String) item.get("translation"))
-                                .ipa((String) item.get("ipa"))
-                                .lesson(savedLesson)
-                                .build();
-                        sentenceRepository.save(sentence);
-                    }
-                }
+                TranscriptResponse response = fetchTranscript(videoId);
+                saveTranscriptSentences(savedLesson, response);
             } catch (Exception e) {
-                System.out.println("Lỗi triệu hồi AI rồi tiểu tử: " + e.getMessage());
+                System.out.println("Lỗi triệu hồi AI: " + e.getMessage());
             }
         }
 
         return savedLesson;
+    }
+
+    private TranscriptResponse fetchTranscript(String videoId) {
+        RuntimeException lastError = null;
+        for (String baseUrl : AIService.buildCandidateAiBaseUrls(aiBaseUrl)) {
+            try {
+                return restTemplate.getForObject(baseUrl + "/transcript/" + videoId, TranscriptResponse.class);
+            } catch (RuntimeException ex) {
+                lastError = ex;
+            }
+        }
+        if (lastError != null) {
+            throw lastError;
+        }
+        return null;
+    }
+
+    private void saveTranscriptSentences(Lesson lesson, TranscriptResponse response) {
+        if (response == null || response.getSentences() == null) {
+            return;
+        }
+        for (Map<String, Object> item : response.getSentences()) {
+            Sentence sentence = Sentence.builder()
+                    .content((String) item.get("content"))
+                    .startTime(Double.valueOf(item.get("start_time").toString()))
+                    .endTime(Double.valueOf(item.get("end_time").toString()))
+                    .orderIndex((Integer) item.get("order_index"))
+                    .translation((String) item.get("translation"))
+                    .ipa((String) item.get("ipa"))
+                    .lesson(lesson)
+                    .build();
+            sentenceRepository.save(sentence);
+        }
     }
 
     @Transactional 

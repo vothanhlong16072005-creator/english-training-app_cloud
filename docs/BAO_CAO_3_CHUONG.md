@@ -116,3 +116,4 @@ flowchart LR
 
 ## 3.4. Kết luận
 Hệ thống **EnglishMaster** đã hoàn thiện trọn vẹn cả 3 phương diện: **Kiến trúc Đám mây** (4 dịch vụ Render Blueprint + Cloudinary Media CDN + GitHub Actions CI/CD), **Chất lượng Kỹ thuật** (Bảo mật JWT/IDOR, chuẩn hóa JSONB Hibernate 7, kiểm thử tự động JUnit/ESLint/Vite) và **Trải nghiệm Người dùng** (Giao diện đồng bộ, kho bài học phân cấp CEFR, 156 từ vựng và bảng phân tích luyện tập trực quan).
+
