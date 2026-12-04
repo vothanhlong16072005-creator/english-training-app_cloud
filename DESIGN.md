@@ -31,10 +31,11 @@
 | `--text-primary` | `#121117` | Chữ tiêu đề & nội dung chính (tương phản > 15:1) |
 | `--text-secondary` | `#4A4955` | Mô tả phụ, metadata |
 | `--text-muted` | `#71707E` | Nhãn nhỏ, timestamp |
-| `--accent-primary` | `#2563EB` | Deep Cobalt — nút hành động chính (ở các trang học/nội dung) |
-| `--accent-primary-hover` | `#1D4ED8` | Hover của nút chính |
+| `--accent-primary` | `#D61F69` | Berry-Rose — nút hành động chính, link & trạng thái active đồng bộ với Banner Coral-Pink (đạt >5.4:1 với chữ trắng) |
+| `--accent-primary-hover` | `#BE185D` | Hover của nút chính |
+| `--accent-soft` | `#FFF0F6` | Blush Pink tint cho badge, pill active, câu thoại đang chọn |
 | `--cta-ink` | `#121117` | Nút đen đặc trên Hero Banner kiểu Preply (chữ trắng `#FFFFFF`) |
-| `--banner-surface` | `#FF85B3` | Nền khối màu Editorial Coral-Pink kiểu Preply cho Hero Banner (Lựa chọn B đã chốt) |
+| `--banner-surface` | `#FF85B3` | Nền khối màu Editorial Coral-Pink kiểu Preply cho Hero Banner & mặt sau Flashcard (Lựa chọn B đã chốt) |
 
 ### Dark Mode (Deep Editorial Slate)
 | Token | Giá trị Hex / RGBA | Vai trò |

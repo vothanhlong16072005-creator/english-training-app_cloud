@@ -163,7 +163,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)] mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)] flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
@@ -209,7 +209,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
               value={word}
               onChange={(e) => setWord(e.target.value)}
               placeholder={t("vocabularyPage.placeholderWord")}
-              className="w-full px-4 py-2.5 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+              className="w-full px-4 py-2.5 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors"
             />
           </div>
 
@@ -222,7 +222,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
               value={ipa}
               onChange={(e) => setIpa(e.target.value)}
               placeholder={t("vocabularyPage.placeholderIpa")}
-              className="w-full px-4 py-2.5 text-sm font-mono bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+              className="w-full px-4 py-2.5 text-sm font-mono bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors"
             />
           </div>
 
@@ -236,7 +236,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
               value={translation}
               onChange={(e) => setTranslation(e.target.value)}
               placeholder={t("vocabularyPage.placeholderTranslation")}
-              className="w-full px-4 py-2.5 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+              className="w-full px-4 py-2.5 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors"
             />
           </div>
 
@@ -249,7 +249,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
               value={example}
               onChange={(e) => setExample(e.target.value)}
               placeholder={t("vocabularyPage.placeholderExample")}
-              className="w-full px-4 py-2 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors resize-none"
+              className="w-full px-4 py-2 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors resize-none"
             />
           </div>
 
@@ -266,7 +266,7 @@ function AddWordModal({ isOpen, onClose, onWordAdded }) {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-indigo-600/20 transition-all cursor-pointer flex items-center gap-2"
+              className="px-5 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer flex items-center gap-2"
             >
               {submitting ? (
                 <>
@@ -316,7 +316,7 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
   if (topics.length === 0) {
     return (
       <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
-        <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-500 mx-auto flex items-center justify-center mb-3">
+        <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] mx-auto flex items-center justify-center mb-3">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
@@ -334,8 +334,8 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
           key={topic.id}
           onClick={() => onSelectTopic(topic)}
           className="group relative rounded-2xl p-6 text-left border bg-[var(--surface-bg)] border-[var(--border-color)]
-                     hover:border-indigo-400/60 hover:shadow-lg hover:shadow-indigo-500/5 hover:-translate-y-1
-                     transition-all duration-300 flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                     hover:border-[var(--accent-border)] hover:shadow-lg hover:-translate-y-1
+                     transition-all duration-300 flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
         >
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -345,7 +345,7 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
               </span>
             </div>
 
-            <h3 className="text-lg font-bold text-[var(--text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
+            <h3 className="text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1">
               {getTopicDisplayName(topic)}
             </h3>
 
@@ -355,12 +355,12 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
           </div>
 
           <div className="mt-6 pt-4 border-t border-[var(--border-color)] flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] bg-[var(--accent-soft)] px-2.5 py-1 rounded-full border border-[var(--accent-border)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]"></span>
               {t("vocabularyPage.wordsCount", { count: topic.wordCount || 0 })}
             </span>
 
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-secondary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-secondary)] group-hover:text-[var(--accent-primary)] transition-colors">
               {t("vocabularyPage.startBtn")}
               <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
@@ -400,7 +400,7 @@ function PersonalDeckView({
   if (!isLoggedIn) {
     return (
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg)] p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm">
-        <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mx-auto flex items-center justify-center mb-5">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)] mx-auto flex items-center justify-center mb-5">
           <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
           </svg>
@@ -413,7 +413,7 @@ function PersonalDeckView({
         </p>
         <Link
           to="/login"
-          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-indigo-600/25 transition-all"
+          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all"
         >
           {t("vocabularyPage.loginNow")}
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
@@ -434,7 +434,7 @@ function PersonalDeckView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("vocabularyPage.searchPlaceholder")}
-            className="w-full px-4 py-2.5 pl-10 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full px-4 py-2.5 pl-10 text-sm bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
           />
           <svg className="w-4 h-4 absolute left-3.5 top-3.5 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -444,7 +444,7 @@ function PersonalDeckView({
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -472,7 +472,7 @@ function PersonalDeckView({
       {/* Words Grid or Empty State */}
       {words.length === 0 ? (
         <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 mx-auto flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)] mx-auto flex items-center justify-center mb-4">
             <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
             </svg>
@@ -485,7 +485,7 @@ function PersonalDeckView({
           </p>
           <button
             onClick={onOpenAddModal}
-            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -502,7 +502,7 @@ function PersonalDeckView({
           {filtered.map((item, index) => (
             <div
               key={item.id}
-              className="rounded-2xl border p-5 bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-indigo-400/50 hover:shadow-md transition-all flex flex-col justify-between group"
+              className="rounded-2xl border p-5 bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-[var(--accent-border)] hover:shadow-md transition-all flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -512,7 +512,7 @@ function PersonalDeckView({
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => playAudioSpeech(item.word)}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-indigo-600 hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
                       title={t("vocabularyPage.pronounce")}
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -532,7 +532,7 @@ function PersonalDeckView({
                 </div>
 
                 <div className="flex items-baseline gap-2 mb-1.5 flex-wrap">
-                  <h4 className="text-base font-bold text-[var(--text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <h4 className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
                     {item.word}
                   </h4>
                   {item.ipa && (
@@ -542,7 +542,7 @@ function PersonalDeckView({
                   )}
                 </div>
 
-                <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-2">
+                <p className="text-sm font-semibold text-[var(--accent-primary)] mb-2">
                   {item.translation}
                 </p>
 
@@ -598,7 +598,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--border-color)]">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -630,7 +630,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
               onClick={() => setShowTranslation(!showTranslation)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                 showTranslation
-                  ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] border-[var(--accent-border)]"
                   : "bg-[var(--surface-bg)] text-[var(--text-secondary)] border-[var(--border-color)]"
               }`}
             >
@@ -642,7 +642,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
 
             <button
               onClick={onStartFlashcard}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -659,7 +659,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("vocabularyPage.searchPlaceholder")}
-            className="w-full px-4 py-2.5 pl-10 text-sm bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full px-4 py-2.5 pl-10 text-sm bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
           />
           <svg className="w-4 h-4 absolute left-3.5 top-3.5 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -671,14 +671,14 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
           {filteredWords.map((vocab, index) => (
             <div
               key={vocab.id}
-              className="rounded-2xl border p-5 bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-indigo-400/50 hover:shadow-md transition-all flex items-start justify-between group"
+              className="rounded-2xl border p-5 bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-[var(--accent-border)] hover:shadow-md transition-all flex items-start justify-between group"
             >
               <div className="flex-1 pr-3">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-[11px] font-mono font-semibold text-[var(--text-muted)]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <h4 className="text-base font-bold text-[var(--text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <h4 className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
                     {vocab.word}
                   </h4>
                   {vocab.ipa && (
@@ -689,7 +689,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
                 </div>
 
                 {showTranslation && (
-                  <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-1">
+                  <p className="text-sm font-semibold text-[var(--accent-primary)] mb-1">
                     {vocab.translation}
                   </p>
                 )}
@@ -704,7 +704,7 @@ function VocabularyList({ topic, words, onBack, onStartFlashcard }) {
               {/* Audio Speaker Button */}
               <button
                 onClick={() => playAudioSpeech(vocab.word)}
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-indigo-600 hover:bg-indigo-500/10 border border-transparent hover:border-indigo-500/20 transition-all cursor-pointer"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-soft)] border border-transparent hover:border-[var(--accent-border)] transition-all cursor-pointer"
                 title={t("vocabularyPage.pronounce")}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -778,7 +778,7 @@ function FlashcardMode({ title, words, onBack }) {
           </p>
 
           <div className="my-6 p-4 rounded-2xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)]">
-            <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400">{percent}%</div>
+            <div className="text-3xl font-black text-[var(--accent-primary)]">{percent}%</div>
             <div className="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)] mt-1">
               {t("vocabularyPage.flashcardProgress")}
             </div>
@@ -802,7 +802,7 @@ function FlashcardMode({ title, words, onBack }) {
           <div className="flex flex-col gap-2.5">
             <button
               onClick={handleRestart}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
+              className="w-full py-3 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white font-bold text-sm rounded-xl transition-colors cursor-pointer"
             >
               {t("vocabularyPage.flashcardRestart")}
             </button>
@@ -831,7 +831,7 @@ function FlashcardMode({ title, words, onBack }) {
           </button>
           <div className="flex-1 bg-[var(--surface-bg-muted)] h-2 rounded-full overflow-hidden border border-[var(--border-color)]">
             <div
-              className="bg-indigo-600 h-full transition-all duration-300 rounded-full"
+              className="bg-[var(--accent-primary)] h-full transition-all duration-300 rounded-full"
               style={{ width: `${((currentIndex + 1) / words.length) * 100}%` }}
             />
           </div>
@@ -872,7 +872,7 @@ function FlashcardMode({ title, words, onBack }) {
                   {current.word}
                 </h3>
                 {current.ipa && (
-                  <p className="text-base font-mono text-indigo-600 dark:text-indigo-400 font-semibold mb-4">
+                  <p className="text-base font-mono text-[var(--accent-primary)] font-semibold mb-4">
                     {current.ipa}
                   </p>
                 )}
@@ -882,9 +882,9 @@ function FlashcardMode({ title, words, onBack }) {
                     e.stopPropagation();
                     playAudioSpeech(current.word);
                   }}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-bg-muted)] hover:bg-indigo-500/10 hover:text-indigo-600 border border-[var(--border-color)] text-xs font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-bg-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-primary)] border border-[var(--border-color)] text-xs font-bold transition-colors cursor-pointer"
                 >
-                  <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <svg className="w-4 h-4 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.414 0-.75-.336-.75-.75V8.25c0-.414.336-.75.75-.75h2.24z" />
                   </svg>
                   {t("vocabularyPage.pronounce")}
@@ -892,35 +892,35 @@ function FlashcardMode({ title, words, onBack }) {
               </div>
 
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
-                <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
                 </svg>
                 {t("vocabularyPage.flashcardFlipPrompt")}
               </div>
             </div>
 
-            {/* Back Side */}
+            {/* Back Side (Vibrant Preply Coral-Pink Editorial Card) */}
             <div
-              className="absolute inset-0 bg-[#121117] dark:bg-[#1E293B] border border-[var(--border-strong)] rounded-2xl flex flex-col items-center justify-between p-8 text-white shadow-2xl"
+              className="absolute inset-0 bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] rounded-2xl flex flex-col items-center justify-between p-8 shadow-2xl"
               style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
             >
-              <div className="w-full flex items-center justify-between text-indigo-200">
-                <span className="text-[11px] font-mono uppercase tracking-widest font-bold bg-white/10 px-3 py-1 rounded-full border border-white/20">
+              <div className="w-full flex items-center justify-between text-[var(--banner-text)]">
+                <span className="text-[11px] font-mono uppercase tracking-widest font-bold bg-[var(--cta-ink)] text-[var(--cta-ink-text)] px-3 py-1 rounded-md">
                   {t("vocabularyPage.flashcardBackLabel")}
                 </span>
-                <span className="text-xs opacity-80">{t("vocabularyPage.flashcardBackSide")}</span>
+                <span className="text-xs font-semibold opacity-80">{t("vocabularyPage.flashcardBackSide")}</span>
               </div>
 
               <div className="text-center my-auto px-4">
                 <h3 className="text-3xl font-black mb-3">{current.translation}</h3>
                 {current.example && (
-                  <p className="text-sm text-indigo-100 italic leading-relaxed max-w-md mx-auto">
+                  <p className="text-sm text-[var(--banner-text-muted)] italic leading-relaxed max-w-md mx-auto">
                     "{current.example}"
                   </p>
                 )}
               </div>
 
-              <div className="text-xs font-semibold text-indigo-200">
+              <div className="text-xs font-bold text-[var(--banner-text-muted)]">
                 {t("vocabularyPage.flashcardRatePrompt")}
               </div>
             </div>
@@ -1065,7 +1065,7 @@ export default function Vocabulary() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--page-bg)]">
         <div className="flex flex-col items-center gap-3 text-[var(--text-muted)]">
-          <div className="animate-spin h-8 w-8 border-3 border-indigo-500 border-t-transparent rounded-full" />
+          <div className="animate-spin h-8 w-8 border-3 border-[var(--accent-primary)] border-t-transparent rounded-full" />
           <p className="text-xs font-mono uppercase tracking-wider">{t("vocabularyPage.loadingData")}</p>
         </div>
       </div>
@@ -1122,28 +1122,28 @@ export default function Vocabulary() {
     <div className="min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)]">
       <div className="max-w-6xl mx-auto px-6 py-10">
 
-        {/* Hero Banner Section */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--border-color)] mb-8">
+        {/* Editorial Coral-Pink Hero Banner Strip */}
+        <div className="rounded-2xl bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mb-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--banner-border)] mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--cta-ink)]"></span>
               {t("vocabularyPage.badge")}
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--banner-text)]">
               {t("vocabularyPage.title")}
             </h1>
-            <p className="mt-2 text-base text-[var(--text-secondary)]">
+            <p className="mt-2 text-sm sm:text-base font-medium text-[var(--banner-text-muted)]">
               {t("vocabularyPage.subtitle")}
             </p>
           </div>
 
           {/* Quick Metrics Bar */}
-          <div className="flex items-center gap-3 bg-[var(--surface-bg)] border border-[var(--border-color)] px-4 py-2.5 rounded-2xl shadow-sm">
+          <div className="flex items-center gap-4 bg-[var(--surface-bg)] text-[var(--text-primary)] border border-[var(--border-strong)] px-5 py-3.5 rounded-2xl shadow-sm shrink-0">
             <div className="text-left pr-4 border-r border-[var(--border-color)]">
               <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
                 {t("vocabularyPage.metricsTracks")}
               </div>
-              <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">
+              <div className="font-mono-ipa text-xl font-black text-[var(--accent-primary)] leading-tight">
                 {topics.length}
               </div>
             </div>
@@ -1151,7 +1151,7 @@ export default function Vocabulary() {
               <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
                 {t("vocabularyPage.metricsWords")}
               </div>
-              <div className="text-lg font-black text-[var(--text-primary)] leading-tight">
+              <div className="font-mono-ipa text-xl font-black text-[var(--text-primary)] leading-tight">
                 {totalCuratedWords}
               </div>
             </div>
@@ -1159,7 +1159,7 @@ export default function Vocabulary() {
               <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
                 {t("vocabularyPage.metricsPersonal")}
               </div>
-              <div className="font-mono-ipa text-lg font-black text-[var(--accent-primary)] leading-tight">
+              <div className="font-mono-ipa text-xl font-black text-[var(--accent-primary)] leading-tight">
                 {isLoggedIn ? personalWords.length : "—"}
               </div>
             </div>
@@ -1173,7 +1173,7 @@ export default function Vocabulary() {
               onClick={() => setActiveTab("curated")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 activeTab === "curated"
-                  ? "bg-[var(--surface-bg)] text-indigo-600 dark:text-indigo-400 shadow-sm border border-[var(--border-color)]"
+                  ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -1187,7 +1187,7 @@ export default function Vocabulary() {
               onClick={() => setActiveTab("personal")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 activeTab === "personal"
-                  ? "bg-[var(--surface-bg)] text-indigo-600 dark:text-indigo-400 shadow-sm border border-[var(--border-color)]"
+                  ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -1196,7 +1196,7 @@ export default function Vocabulary() {
               </svg>
               {t("vocabularyPage.tabPersonal")}
               {isLoggedIn && personalWords.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--cta-ink)] text-[var(--cta-ink-text)]">
                   {personalWords.length}
                 </span>
               )}

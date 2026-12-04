@@ -49,7 +49,7 @@ const Header = () => {
             className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-lg py-1"
             title="EnglishMaster"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#121117] dark:bg-[#FF85B3] flex items-center justify-center text-white dark:text-[#121117] transition-transform group-hover:scale-105">
+            <div className="w-8 h-8 rounded-lg bg-[#FF85B3] border border-[#121117]/15 flex items-center justify-center text-[#121117] transition-transform group-hover:scale-105">
               <AudioLines className="w-4 h-4" strokeWidth={2.2} />
             </div>
             <div className="flex items-baseline gap-2">
@@ -70,12 +70,13 @@ const Header = () => {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2 ${
                     active
-                      ? "bg-[var(--surface-bg-muted)] text-[var(--text-primary)]"
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] font-bold"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-bg-muted)]/60"
                   }`}
                 >
+                  {active && <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />}
                   {link.label}
                 </Link>
               );

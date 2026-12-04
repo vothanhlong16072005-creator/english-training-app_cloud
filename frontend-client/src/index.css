@@ -14,9 +14,13 @@
   --text-secondary: #4A4955;
   --text-muted: #71707E;
 
-  --accent-primary: #2563EB;
-  --accent-primary-hover: #1D4ED8;
-  --accent-soft: rgba(37, 99, 235, 0.08);
+  --accent-primary: #D61F69;
+  --accent-primary-hover: #BE185D;
+  --accent-primary-text: #FFFFFF;
+  --accent-soft: #FFF0F6;
+  --accent-border: rgba(214, 31, 105, 0.24);
+  --accent-secondary: #2563EB;
+  --accent-secondary-soft: rgba(37, 99, 235, 0.08);
 
   /* Preply-inspired Coral-Pink Editorial Banner */
   --banner-surface: #FF85B3;
@@ -50,9 +54,13 @@
   --text-secondary: #CBD5E1;
   --text-muted: #94A3B8;
 
-  --accent-primary: #3B82F6;
-  --accent-primary-hover: #60A5FA;
-  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-primary: #E11D6C;
+  --accent-primary-hover: #F43F8E;
+  --accent-primary-text: #FFFFFF;
+  --accent-soft: rgba(255, 133, 179, 0.14);
+  --accent-border: rgba(255, 133, 179, 0.3);
+  --accent-secondary: #3B82F6;
+  --accent-secondary-soft: rgba(59, 130, 246, 0.14);
 
   /* Dark Mode Coral-Pink Deep Editorial */
   --banner-surface: #3B182E;

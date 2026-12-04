@@ -191,40 +191,43 @@ export default function LessonDetail() {
   return (
     <div className="min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)] py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        {/* Top Bar: Back + Title + Meta */}
-        <div className="mb-6 flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="self-start inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1.5 px-3 rounded-lg bg-[var(--surface-bg)] border border-[var(--border-color)] hover:border-[var(--border-strong)]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t("lesson.back")}</span>
-          </button>
+        {/* Top Bar: Back + Editorial Coral-Pink Lesson Strip */}
+        <div className="mb-6 editorial-card rounded-2xl overflow-hidden">
+          <div className="h-1.5 w-full bg-[var(--banner-surface)]" />
+          <div className="p-4 sm:px-6 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] py-1.5 px-3 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-color)]"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{t("lesson.back")}</span>
+              </button>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-4 text-xs sm:text-sm text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1.5 font-mono-ipa font-semibold px-2.5 py-1 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                  <Clock className="w-3.5 h-3.5" />
+                  {formatTime(currentTime)} / {formatTime(duration)}
+                </span>
+
+                {youtubePlayer && (
+                  <a
+                    href={youtubePlayer}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-primary)] hover:underline"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>{t("lesson.watchOnYT")}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
               {lessonTitle || t("lesson.loading")}
             </h1>
-
-            <div className="flex items-center gap-4 text-xs sm:text-sm text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5 font-mono-ipa font-medium">
-                <Clock className="w-4 h-4 text-[var(--text-muted)]" />
-                {formatTime(currentTime)} / {formatTime(duration)}
-              </span>
-
-              {youtubePlayer && (
-                <a
-                  href={youtubePlayer}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-primary)] hover:underline"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>{t("lesson.watchOnYT")}</span>
-                </a>
-              )}
-            </div>
           </div>
         </div>
 
@@ -296,7 +299,7 @@ export default function LessonDetail() {
                   onClick={() => setActiveTab(key)}
                   className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors ${
                     activeTab === key
-                      ? "bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+                      ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -403,7 +406,7 @@ export default function LessonDetail() {
                       onClick={() => handleSentenceClick(sentence)}
                       className={`p-4 rounded-xl border cursor-pointer transition-colors ${
                         isActive
-                          ? "bg-[var(--surface-bg)] border-[var(--accent-primary)] border-l-4"
+                          ? "bg-[var(--accent-soft)] border-[var(--accent-primary)]/40 border-l-4 border-l-[var(--accent-primary)]"
                           : "bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-[var(--border-strong)]"
                       }`}
                     >
