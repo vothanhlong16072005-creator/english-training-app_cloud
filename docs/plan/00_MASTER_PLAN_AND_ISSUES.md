@@ -65,6 +65,9 @@
    - [x] Chuẩn hóa test: thêm `CoreLogicUnitTest` (3 tests pass offline), gán `@Disabled` cho snapshot test Tuần 1, và `@EnabledIfEnvironmentVariable` cho `BackendCoreApplicationTests`.
    - [x] Đồng bộ `README.md`, `docs/BAO_CAO_TOM_TAT_NHANH.md`, `docs/HUONG_DAN_BAN_GIAO_NHOM_10.md` (`dstpzjcom`) và xuất bản báo cáo chuẩn 3 chương [BAO_CAO_3_CHUONG.md](../BAO_CAO_3_CHUONG.md).
    - [ ] Bước cuối trên Render Dashboard / GitHub UI (chủ dự án): kiểm tra `CLOUDINARY_API_SECRET`, `GROQ_API_KEY` và 4 GitHub Secrets + nghiệm thu live sau khi Render deploy xong.
+4. **[📋 ĐÃ LẬP PLAN — Giai đoạn 7: Hybrid Cloud AI Failover & AI Personal Cloud Studio](./06_HYBRID_AI_FAILOVER_AND_CLOUD_STUDIO_PLAN.md)**
+   - [ ] Phần 1: Hybrid Cloud AI Failover (`Render Whisper` ↔ `Groq Cloud Whisper` + `CloudAiCircuitBreaker` + `PronunciationScorer` Java).
+   - [ ] Phần 2: AI Personal Cloud Studio (Async Request-Reply `202 Accepted` + Deduplication Cache `< 50ms` + Multi-Tenant `PRIVATE/PUBLIC` & Daily Quota).
 
 ---
 
