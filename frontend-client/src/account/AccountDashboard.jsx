@@ -516,6 +516,14 @@ function HistoryTab({ history, loading, error, t }) {
                                         <p className="mb-1 text-[11px] uppercase tracking-wider font-bold text-[var(--text-muted)]">{t("account.youSaid")}</p>
                                         <p className="text-sm italic text-[var(--text-secondary)]">"{item.transcript}"</p>
                                     </div>
+                                    {item.audioUrl && (
+                                        <div>
+                                            <p className="mb-1 text-[11px] uppercase tracking-wider font-bold text-[var(--text-muted)]">
+                                                {t("account.playbackAudio")}
+                                            </p>
+                                            <audio controls preload="none" src={item.audioUrl} className="w-full h-9" />
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="md:border-l md:pl-4 border-[var(--border-color)]">
                                     <p className="mb-2 text-[11px] uppercase tracking-wider font-bold text-[var(--text-muted)]">{t("account.feedback")}</p>

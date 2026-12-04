@@ -16,9 +16,10 @@ groq_api_key = os.getenv("GROQ_API_KEY")
 groq_client = Groq(api_key=groq_api_key) if groq_api_key else None
 
 
-# Load Faster-Whisper 1 lần khi khởi động
-print("Loading Whisper model...")
-whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+# Load Faster-Whisper 1 lần khi khởi động (cho phép tùy chỉnh qua WHISPER_MODEL_SIZE)
+WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
+print(f"Loading Whisper model ({WHISPER_MODEL_SIZE})...")
+whisper_model = WhisperModel(WHISPER_MODEL_SIZE, device="cpu", compute_type="int8")
 print("Whisper ready!")
 
 app = FastAPI()
@@ -227,21 +228,23 @@ async def evaluate(
     audio: UploadFile = File(...),
     expected_text: str = Form(...)
 ):
+    tmp_path = None
     try:
+        audio_bytes = await audio.read()
+        if not audio_bytes or len(audio_bytes) < 100:
+            raise HTTPException(status_code=400, detail="Audio recording is empty or too short.")
+
         # 1. Lưu audio tạm
         suffix = os.path.splitext(audio.filename)[1] if audio.filename else ".webm"
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            tmp.write(await audio.read())
+            tmp.write(audio_bytes)
             tmp_path = tmp.name
 
         # 2. Faster-Whisper transcribe
         segments, _ = whisper_model.transcribe(tmp_path, language="en")
         transcript = " ".join([seg.text.strip() for seg in segments])
 
-        # 3. Xóa file tạm
-        os.unlink(tmp_path)
-
-        # 4. Tính điểm
+        # 3. Tính điểm
         score, mistakes = calculate_score(expected_text, transcript)
 
         print(f"Expected  : {expected_text}")
@@ -255,10 +258,18 @@ async def evaluate(
             "mistakes": mistakes
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         import traceback
         print(f"--- LỖI EVALUATE ---\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
 
 # =====================

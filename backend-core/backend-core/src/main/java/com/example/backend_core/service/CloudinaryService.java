@@ -51,6 +51,19 @@ public class CloudinaryService {
         return (String) result.get("secure_url");
     }
 
+    public String uploadAudio(byte[] audioBytes, String publicId) throws IOException {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = cloudinary.uploader().upload(
+                audioBytes,
+                ObjectUtils.asMap(
+                        "public_id", "pronunciations/" + publicId,
+                        "overwrite", false,
+                        "resource_type", "video"
+                )
+        );
+        return (String) result.get("secure_url");
+    }
+
     /**
      * Xóa ảnh khỏi Cloudinary theo publicId
      * @param publicId  ví dụ "avatars/user_5"

@@ -270,3 +270,4 @@ public final class VocabularySeedCatalog {
         return new WordSeed(word, ipa, translation, example, exampleTranslation);
     }
 }
+

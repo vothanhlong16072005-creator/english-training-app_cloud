@@ -93,7 +93,8 @@
     "micError": "Không thể truy cập micro. Vui lòng cấp quyền cho trình duyệt.",
     "emptyAudio": "Bản ghi quá ngắn hoặc không có âm thanh. Vui lòng thử lại.",
     "serverError": "Máy chủ AI đang bận. Vui lòng thử lại sau giây lát.",
-    "uploadError": "Lỗi gửi bài: "
+    "uploadError": "Lỗi gửi bài: ",
+    "playbackAudio": "Nghe lại bản thu của bạn (Cloudinary)"
   },
   "dictation": {
     "sentence": "Câu {{index}}: ",
@@ -174,6 +175,7 @@
     "deleteConfirm": "Xóa từ này khỏi sổ của bạn?",
     "errorLoadHistory": "Không thể tải lịch sử luyện tập",
     "lessonLabel": "Bài học",
+    "playbackAudio": "Bản thu giọng nói (Cloudinary)",
     "changeCover": "Đổi ảnh bìa",
     "uploadCoverBtn": "Tải ảnh lên Cloudinary",
     "uploadingCover": "Đang tải lên...",

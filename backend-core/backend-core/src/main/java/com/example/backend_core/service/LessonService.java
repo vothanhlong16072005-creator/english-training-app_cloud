@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -23,12 +24,16 @@ public class LessonService {
     private final SentenceRepository sentenceRepository;
     private final EvaluationRepository evaluationRepository;
     private final RestTemplate restTemplate;
-    
-    public LessonService(LessonRepository lessonRepository, SentenceRepository sentenceRepository, EvaluationRepository evaluationRepository) {
+
+    @Value("${ai.service.url:${AI_SERVICE_URL:http://localhost:8000}}")
+    private String aiBaseUrl;
+
+    public LessonService(LessonRepository lessonRepository, SentenceRepository sentenceRepository,
+            EvaluationRepository evaluationRepository, RestTemplate restTemplate) {
         this.lessonRepository = lessonRepository;
 		this.sentenceRepository = sentenceRepository;
 		this.evaluationRepository = evaluationRepository;
-		this.restTemplate = new RestTemplate();
+		this.restTemplate = restTemplate;
     }
     
 
@@ -53,7 +58,7 @@ public class LessonService {
         Lesson savedLesson = lessonRepository.save(lesson);
 
         String videoId = extractVideoId(lesson.getYoutubeUrl());
-        String url = "http://localhost:8000/transcript/" + videoId;
+        String url = AIService.normalizeAiBaseUrl(aiBaseUrl) + "/transcript/" + videoId;
 
         try {
             // Dùng đúng class DTO để hứng Object từ Python
@@ -157,7 +162,7 @@ public class LessonService {
 
             // Khai mở trận pháp, triệu hồi lại AI
             String videoId = extractVideoId(savedLesson.getYoutubeUrl());
-            String url = "http://localhost:8000/transcript/" + videoId;
+            String url = AIService.normalizeAiBaseUrl(aiBaseUrl) + "/transcript/" + videoId;
 
             try {
                 TranscriptResponse response = restTemplate.getForObject(url, TranscriptResponse.class);
@@ -204,8 +209,12 @@ public class LessonService {
     
     
     private String extractVideoId(String url) {
+        if (url == null) return null;
         if (url.contains("v=")) {
-            return url.substring(url.indexOf("v=") + 2);
+            return url.split("v=")[1].split("&")[0];
+        }
+        if (url.contains("youtu.be/")) {
+            return url.split("youtu.be/")[1].split("\\?")[0];
         }
         return url;
     }

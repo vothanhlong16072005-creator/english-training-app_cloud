@@ -93,7 +93,8 @@
     "micError": "Unable to access microphone. Please check browser permissions.",
     "emptyAudio": "Recording was empty or too short. Please try again.",
     "serverError": "AI service is currently busy. Please retry shortly.",
-    "uploadError": "Submission error: "
+    "uploadError": "Submission error: ",
+    "playbackAudio": "Playback your recording (Cloudinary)"
   },
   "dictation": {
     "sentence": "Sentence {{index}}: ",
@@ -174,6 +175,7 @@
     "deleteConfirm": "Remove this word from your saved list?",
     "errorLoadHistory": "Failed to load practice history",
     "lessonLabel": "Lesson",
+    "playbackAudio": "Voice Recording Playback (Cloudinary)",
     "changeCover": "Change cover",
     "uploadCoverBtn": "Upload to Cloudinary",
     "uploadingCover": "Uploading...",

@@ -263,7 +263,10 @@ export default function Recorder({ sentenceId, onResult }) {
 
           {/* Audio Playback if returned by Cloudinary Voice Journal */}
           {result.audioUrl && (
-            <div className="pt-1">
+            <div className="pt-1 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {t("recorder.playbackAudio")}
+              </p>
               <audio controls src={result.audioUrl} className="w-full h-9" />
             </div>
           )}

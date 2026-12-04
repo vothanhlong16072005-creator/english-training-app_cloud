@@ -17,7 +17,7 @@
 ### 2. PHÂN CHIA TÀI LIỆU CHO CÁC THÀNH VIÊN TRONG NHÓM
 
 #### 👤 Dành cho thành viên Viết Báo Cáo Kỹ Thuật (File Word):
-* Mở tệp: [`docs/BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md`](file:///d:/VKU_SEMESTER_7/dien_toan_dam_may/final/docs/BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md).
+* Mở tệp báo cáo chuẩn 3 chương: [`docs/BAO_CAO_3_CHUONG.md`](file:///d:/VKU_SEMESTER_7/dien_toan_dam_may/final/english_training_app/docs/BAO_CAO_3_CHUONG.md) (hoặc bản lưu trữ [`docs/BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md`](file:///d:/VKU_SEMESTER_7/dien_toan_dam_may/final/english_training_app/docs/BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md)).
 * **Nhiệm vụ**: Copy toàn bộ 5 chương sang tệp mẫu Word của VKU:
   * *Chương 1*: Bối cảnh, mục tiêu và phân công 4 tuần.
   * *Chương 2*: Sơ đồ kiến trúc Mermaid, giải pháp Stateless CDN Cloudinary, cấu hình JVM `-Xmx350m -XX:+UseG1GC`, tệp IaC `render.yaml`.

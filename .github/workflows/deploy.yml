@@ -32,10 +32,10 @@ jobs:
       - name: Grant Execute Permission to Maven Wrapper
         run: chmod +x backend-core/backend-core/mvnw
 
-      - name: Compile and Test Backend
+      - name: Compile and Run Unit Tests
         run: |
           cd backend-core/backend-core
-          ./mvnw clean test-compile
+          ./mvnw -B test
 
       - name: Package Backend Jar
         run: |
@@ -107,13 +107,27 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
+      - name: Check Deploy Hook Secrets
+        env:
+          B_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          A_HOOK: ${{ secrets.RENDER_AI_DEPLOY_HOOK }}
+          F_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          MISSING=0
+          if [ -z "$B_HOOK" ]; then echo "⚠️ Missing secret: RENDER_BACKEND_DEPLOY_HOOK"; MISSING=1; fi
+          if [ -z "$A_HOOK" ]; then echo "⚠️ Missing secret: RENDER_AI_DEPLOY_HOOK"; MISSING=1; fi
+          if [ -z "$F_HOOK" ]; then echo "⚠️ Missing secret: RENDER_FRONTEND_DEPLOY_HOOK"; MISSING=1; fi
+          if [ "$MISSING" -eq 1 ]; then
+            echo "ℹ️ Render GitHub Auto-Deploy vẫn hoạt động nếu đã bật trên Render Dashboard; cấu hình thêm Secrets để kích hoạt trực tiếp từ Actions."
+          fi
+
       - name: Trigger Backend Deploy Hook
         if: env.RENDER_BACKEND_DEPLOY_HOOK != ''
         env:
           RENDER_BACKEND_DEPLOY_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
         run: |
           echo "🚀 Kích hoạt Deploy Hook cho english-backend..."
-          curl -X POST "$RENDER_BACKEND_DEPLOY_HOOK" -o /dev/null -s -w "%{http_code}\n" | grep -E "(200|201)" || echo "⚠️ Backend deploy hook returned non-200 or pending."
+          curl -fsS -X POST "$RENDER_BACKEND_DEPLOY_HOOK"
 
       - name: Trigger AI Engine Deploy Hook
         if: env.RENDER_AI_DEPLOY_HOOK != ''
@@ -121,7 +135,7 @@ jobs:
           RENDER_AI_DEPLOY_HOOK: ${{ secrets.RENDER_AI_DEPLOY_HOOK }}
         run: |
           echo "🚀 Kích hoạt Deploy Hook cho english-ai..."
-          curl -X POST "$RENDER_AI_DEPLOY_HOOK" -o /dev/null -s -w "%{http_code}\n" | grep -E "(200|201)" || echo "⚠️ AI Engine deploy hook returned non-200 or pending."
+          curl -fsS -X POST "$RENDER_AI_DEPLOY_HOOK"
 
       - name: Trigger Frontend Deploy Hook
         if: env.RENDER_FRONTEND_DEPLOY_HOOK != ''
@@ -129,12 +143,11 @@ jobs:
           RENDER_FRONTEND_DEPLOY_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
         run: |
           echo "🚀 Kích hoạt Deploy Hook cho english-frontend..."
-          curl -X POST "$RENDER_FRONTEND_DEPLOY_HOOK" -o /dev/null -s -w "%{http_code}\n" | grep -E "(200|201)" || echo "⚠️ Frontend deploy hook returned non-200 or pending."
+          curl -fsS -X POST "$RENDER_FRONTEND_DEPLOY_HOOK"
 
       - name: Deployment Notification
         run: |
           echo "=========================================================="
-          echo "✅ Toàn bộ bài kiểm thử CI đạt chuẩn."
-          echo "📡 Tín hiệu phát hành (Deploy Hook) đã gửi thành công tới Render."
+          echo "✅ Toàn bộ bài kiểm thử CI (Backend Test, Frontend Lint/Build, AI Engine) đạt chuẩn."
           echo "=========================================================="
 

@@ -326,7 +326,10 @@ export default function History() {
                       </div>
                       {item.audioUrl && (
                         <div>
-                          <audio controls src={item.audioUrl} className="w-full h-9 mt-1" />
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                            {t("account.playbackAudio")}
+                          </p>
+                          <audio controls preload="none" src={item.audioUrl} className="w-full h-9" />
                         </div>
                       )}
                     </div>

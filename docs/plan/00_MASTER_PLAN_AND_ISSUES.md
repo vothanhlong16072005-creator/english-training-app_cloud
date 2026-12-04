@@ -53,19 +53,18 @@
      - [x] Hạng mục 2: Lấp đầy Topic #4 & #5 đang trống và mở rộng lên 9 chủ đề / 156 từ vựng (`VocabularySeedCatalog.java` + `Vocabulary.jsx`).
      - [x] Hạng mục 3: Tạo tài khoản Demo (`demo_student` / `Demo@2026`) với 14 lượt luyện nói (7 ngày) + 8 từ vựng cá nhân + fix `@JdbcTypeCode(SqlTypes.JSON)` trên `Evaluation.mistakes`.
      - [x] Hạng mục 4: Sửa lỗi Profile UI, thêm `POST /api/users/{id}/cover` (Cloudinary), `PATCH /api/users/{id}/profile`, `GET /api/users/me` có kiểm tra IDOR, và 3 biểu đồ SVG thống kê (`ProfileAnalyticsCharts.jsx`).
-1. **[TIẾP THEO — Giai đoạn 1 & 2: Chẩn đoán & Sửa triệt để Thu âm AI](./01_PHASE1_2_AI_RECORDING_FIX.md)**
-   - Bước 1.2: Chẩn đoán trực tiếp luồng `/api/evaluate` (test AI Engine + test Backend `jsonb` + đọc schema DB).
-   - Bước 2.1: Sửa `Evaluation.java` (`jsonb` mapping + DTO/JsonIgnore tránh lộ `User.password` & lỗi Lazy).
-   - Bước 2.2: Cấu hình timeout cho `RestTemplate` (`AppConfig.java`), sửa `LessonService.java` dùng `AI_SERVICE_URL`.
-   - Bước 2.3: Tối ưu RAM / format audio ở `ai-engine` và `Recorder.jsx`.
-2. **[Giai đoạn 3 — Nâng cấp Cloudinary Full Power](./02_PHASE3_CLOUDINARY_MEDIA_EXPANSION.md)**
-   - Bước 3.1 (Trọng tâm): Triển khai **Cloud Voice Journal** — lưu audio thu âm `.webm` lên Cloudinary (`resource_type: "video"`, folder `pronunciations/`) và cho phép nghe lại trên Recorder / AccountDashboard / History.
-   - Bước 3.2 (Tùy chọn theo xác nhận của user): Ảnh minh họa Sổ Từ Vựng Cá Nhân (`vocab-cards/`).
-3. **[Giai đoạn 4, 5 & 6 — CI/CD thật, Kiểm thử Live & Báo cáo 3 Chương](./03_PHASE4_5_6_CICD_TESTING_DOCS.md)**
-   - Bước 4.1: Hướng dẫn/cấu hình GitHub Secrets (`RENDER_*_DEPLOY_HOOK`, `RENDER_AI_URL`) & kiểm tra biến `sync: false` trên Render (`CLOUDINARY_API_SECRET`, `GROQ_API_KEY`).
-   - Bước 4.2: Cập nhật `ReviewerDbVerificationTest.java` / test suite.
-   - Bước 5.1: Checklist nghiệm thu End-to-End trên web Live.
-   - Bước 6.1: Đồng bộ `README.md`, `docs/` và biên soạn/tái cấu trúc bộ báo cáo đúng **3 Chương** kèm vị trí chèn ảnh demo thực tế.
+1. **[✅ ĐÃ XONG CODE — Giai đoạn 1 & 2: Chẩn đoán & Sửa triệt để Thu âm AI](./01_PHASE1_2_AI_RECORDING_FIX.md)**
+   - [x] Chuẩn hóa `Evaluation.java` (`@JdbcTypeCode(SqlTypes.JSON)` + `@JsonIgnore` + DTO an toàn tại `GET /api/evaluate/history`).
+   - [x] Cấu hình timeout `RestTemplate` (`AppConfig.java`: 15s connect / 65s read) & dùng chung `AIService.normalizeAiBaseUrl()` trong `LessonService.java` (loại bỏ `localhost:8000`).
+   - [x] Tối ưu `ai-engine/main.py` (`WHISPER_MODEL_SIZE`, kiểm tra audio rỗng HTTP 400, `finally` dọn file tạm).
+2. **[✅ ĐÃ XONG CODE — Giai đoạn 3: Nâng cấp Cloudinary Full Power (Cloud Voice Journal)](./02_PHASE3_CLOUDINARY_MEDIA_EXPANSION.md)**
+   - [x] `CloudinaryService.uploadAudio` + `Evaluation.audioUrl` + `EvaluationController` lưu audio thu âm lên Cloudinary (`pronunciations/`, graceful fallback).
+   - [x] Hiển thị `<audio controls>` nghe lại giọng mình trên `Recorder.jsx`, `AccountDashboard.jsx` (`HistoryTab`) và `History.jsx` (song ngữ EN/VI).
+3. **[✅ ĐÃ XONG CODE — Giai đoạn 4, 5 & 6: CI/CD, Kiểm thử & Báo cáo 3 Chương](./03_PHASE4_5_6_CICD_TESTING_DOCS.md)**
+   - [x] Cập nhật `.github/workflows/deploy.yml` chạy `./mvnw -B test` và cảnh báo rõ nếu thiếu `RENDER_*_DEPLOY_HOOK` secrets.
+   - [x] Chuẩn hóa test: thêm `CoreLogicUnitTest` (3 tests pass offline), gán `@Disabled` cho snapshot test Tuần 1, và `@EnabledIfEnvironmentVariable` cho `BackendCoreApplicationTests`.
+   - [x] Đồng bộ `README.md`, `docs/BAO_CAO_TOM_TAT_NHANH.md`, `docs/HUONG_DAN_BAN_GIAO_NHOM_10.md` (`dstpzjcom`) và xuất bản báo cáo chuẩn 3 chương [BAO_CAO_3_CHUONG.md](../BAO_CAO_3_CHUONG.md).
+   - [ ] Bước cuối trên Render Dashboard / GitHub UI (chủ dự án): kiểm tra `CLOUDINARY_API_SECRET`, `GROQ_API_KEY` và 4 GitHub Secrets + nghiệm thu live sau khi Render deploy xong.
 
 ---
 

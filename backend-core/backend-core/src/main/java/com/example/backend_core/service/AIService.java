@@ -26,32 +26,47 @@ public class AIService {
         this.restTemplate = restTemplate;
     }
 
+    public static String normalizeAiBaseUrl(String rawUrl) {
+        String baseUrl = (rawUrl != null && !rawUrl.isBlank()) ? rawUrl.trim() : "http://localhost:8000";
+        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
+            baseUrl = "http://" + baseUrl;
+        }
+        if (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+        String hostPart = baseUrl.replace("http://", "").replace("https://", "");
+        if (!hostPart.contains(":")) {
+            baseUrl = baseUrl + ":8000";
+        }
+        return baseUrl;
+    }
+
     public Map<String, Object> evaluateAudio(MultipartFile audio, String expectedText) {
         try {
-            String baseUrl = aiBaseUrl != null ? aiBaseUrl.trim() : "http://localhost:8000";
-            if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
-                baseUrl = "http://" + baseUrl;
-            }
-            if (baseUrl.endsWith("/")) {
-                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
-            }
+            return evaluateAudio(audio.getBytes(), audio.getOriginalFilename(), expectedText);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("AI Service error: " + e.getMessage());
+        }
+    }
 
-            // Đảm bảo luôn trỏ đúng port 8000 của FastAPI (Render internal DNS chỉ trả về hostname)
-            String hostPart = baseUrl.replace("http://", "").replace("https://", "");
-            if (!hostPart.contains(":")) {
-                baseUrl = baseUrl + ":8000";
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> evaluateAudio(byte[] audioBytes, String originalFilename, String expectedText) {
+        try {
+            if (audioBytes == null || audioBytes.length < 100) {
+                throw new IllegalArgumentException("Audio recording is empty or too short.");
             }
+            String url = normalizeAiBaseUrl(aiBaseUrl) + "/evaluate";
+            String filename = (originalFilename != null && !originalFilename.isBlank())
+                    ? originalFilename
+                    : "audio.webm";
 
-            String url = baseUrl + "/evaluate";
-
-            // Build multipart body
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-            body.add("audio", new ByteArrayResource(audio.getBytes()) {
+            body.add("audio", new ByteArrayResource(audioBytes) {
                 @Override
                 public String getFilename() {
-                    return audio.getOriginalFilename() != null
-                            ? audio.getOriginalFilename()
-                            : "audio.webm";
+                    return filename;
                 }
             });
             body.add("expected_text", expectedText);
@@ -66,6 +81,8 @@ public class AIService {
 
             return response.getBody();
 
+        } catch (RuntimeException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("AI Service error: " + e.getMessage());
         }

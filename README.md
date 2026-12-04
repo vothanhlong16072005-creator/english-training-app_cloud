@@ -15,7 +15,7 @@
 | **Backend Core REST API** | Render Web Service (Java 17) | 🔗 [https://english-backend-bgos.onrender.com](https://english-backend-bgos.onrender.com) | ✅ **Live 24/7 (HTTPS)** |
 | **AI Engine Service** | Render Private Microservice | `english-ai:8000` (FastAPI + Faster-Whisper) | ✅ **Live (Port 8000)** |
 | **Managed Database** | Render PostgreSQL 16 DBaaS | `dpg-dbp4abom7kps739pmcd0-a:5432` | ✅ **SSL Connected** |
-| **Media Storage CDN** | Cloudinary Cloud CDN | `res.cloudinary.com/dqqbvzmrr` | ✅ **Active** |
+| **Media Storage CDN** | Cloudinary Cloud CDN | `res.cloudinary.com/dstpzjcom` (`avatars/`, `covers/`, `pronunciations/`) | ✅ **Active** |
 | **Giám sát Uptime** | UptimeRobot & GitHub Keep-Alive | Ping định kỳ 5 – 10 phút/lần chống ngủ đông | ✅ **100% Uptime** |
 
 ---

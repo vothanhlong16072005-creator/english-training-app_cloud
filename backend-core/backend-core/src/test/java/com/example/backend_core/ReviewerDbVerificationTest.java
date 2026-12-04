@@ -2,6 +2,7 @@ package com.example.backend_core;
 
 import com.example.backend_core.model.User;
 import com.example.backend_core.repository.UserRepository;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * được cấu hình sẵn trong application.properties.
  */
 @SpringBootTest
+@Disabled("Week-1 live snapshot test (dqqbvzmrr / 6 users); superseded by CoreLogicUnitTest for CI")
 class ReviewerDbVerificationTest {
 
     @Autowired

@@ -1,12 +1,12 @@
 package com.example.backend_core.controll;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
-//import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,34 +15,43 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend_core.model.Evaluation;
+import com.example.backend_core.model.Lesson;
 import com.example.backend_core.model.Sentence;
 import com.example.backend_core.model.User;
 import com.example.backend_core.repository.EvaluationRepository;
 import com.example.backend_core.repository.SentenceRepository;
 import com.example.backend_core.repository.UserRepository;
 import com.example.backend_core.service.AIService;
+import com.example.backend_core.service.CloudinaryService;
 import com.google.gson.Gson;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/evaluate")
 @RequiredArgsConstructor
+@Slf4j
 public class EvaluationController {
 
         private final AIService aiService;
+        private final CloudinaryService cloudinaryService;
         private final SentenceRepository sentenceRepository;
         private final UserRepository userRepository;
         private final EvaluationRepository evaluationRepository;
 
         @PostMapping
-        public ResponseEntity<?> evaluate(	
+        public ResponseEntity<?> evaluate(
                         @RequestParam("audio") MultipartFile audio,
                         @RequestParam("sentenceId") Long sentenceId,
                         Authentication authentication
-        ) {	
+        ) {
                 if (authentication == null || authentication.getName() == null) {
                         return ResponseEntity.status(401).body(Map.of("error", "Unauthorized. Please log in again."));
+                }
+
+                if (audio == null || audio.isEmpty()) {
+                        return ResponseEntity.badRequest().body(Map.of("error", "Audio recording is empty."));
                 }
 
                 // Lấy user từ JWT token
@@ -54,15 +63,31 @@ public class EvaluationController {
                 Sentence sentence = sentenceRepository.findById(sentenceId)
                                 .orElseThrow(() -> new RuntimeException("Sentence not found: " + sentenceId));
 
-                // Gọi Python AI
+                byte[] audioBytes;
+                try {
+                        audioBytes = audio.getBytes();
+                } catch (Exception e) {
+                        return ResponseEntity.badRequest().body(Map.of("error", "Unable to read audio bytes."));
+                }
+
+                // 1. Gọi Python AI chấm phát âm
                 Map<String, Object> aiResult = aiService.evaluateAudio(
-                                audio, sentence.getContent());
+                                audioBytes, audio.getOriginalFilename(), sentence.getContent());
 
                 if (aiResult == null) {
                         return ResponseEntity.status(502).body(Map.of("error", "AI service returned null result"));
                 }
 
-                // Lưu Evaluation vào DB
+                // 2. Cloud Voice Journal: Lưu audio lên Cloudinary CDN (graceful fallback nếu Cloudinary lỗi)
+                String audioUrl = null;
+                try {
+                        String publicId = "user_" + user.getId() + "/eval_" + System.currentTimeMillis();
+                        audioUrl = cloudinaryService.uploadAudio(audioBytes, publicId);
+                } catch (Exception ex) {
+                        log.warn("Cloudinary audio upload skipped for user {}: {}", user.getId(), ex.getMessage());
+                }
+
+                // 3. Lưu Evaluation vào PostgreSQL
                 Evaluation evaluation = new Evaluation();
                 evaluation.setSentence(sentence);
                 evaluation.setUser(user);
@@ -71,26 +96,60 @@ public class EvaluationController {
                 evaluation.setScore(aiResult.get("score") != null ? Double.valueOf(aiResult.get("score").toString()) : 0.0);
                 Gson gson = new Gson();
                 evaluation.setMistakes(gson.toJson(aiResult.get("mistakes")));
-                
+                evaluation.setAudioUrl(audioUrl);
+
                 evaluationRepository.save(evaluation);
 
-                return ResponseEntity.ok(aiResult);
-        }
-        
-        // GET /api/evaluate/history — lấy lịch sử của user đang login
-        @GetMapping("/history")
-        public ResponseEntity<?> getHistory(Authentication authentication) {
-            if (authentication == null || authentication.getName() == null) {
-                return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
-            }
-            String username = authentication.getName();
-            User user = userRepository.findByUsername(username)
-                    .orElseThrow(() -> new RuntimeException("User not found: " + username));
-            
-            List<Evaluation> history = evaluationRepository
-                    .findByUserIdOrderByCreatedAtDesc(user.getId());
-            
-            return ResponseEntity.ok(history);
+                Map<String, Object> responsePayload = new HashMap<>(aiResult);
+                if (audioUrl != null) {
+                        responsePayload.put("audioUrl", audioUrl);
+                }
+                return ResponseEntity.ok(responsePayload);
         }
 
+        // GET /api/evaluate/history — lấy lịch sử an toàn của user đang login
+        @GetMapping("/history")
+        public ResponseEntity<?> getHistory(Authentication authentication) {
+                if (authentication == null || authentication.getName() == null) {
+                        return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+                }
+                String username = authentication.getName();
+                User user = userRepository.findByUsername(username)
+                                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+
+                List<Map<String, Object>> history = evaluationRepository
+                                .findByUserIdOrderByCreatedAtDesc(user.getId())
+                                .stream()
+                                .map(this::toSafeHistoryDto)
+                                .collect(Collectors.toList());
+
+                return ResponseEntity.ok(history);
+        }
+
+        private Map<String, Object> toSafeHistoryDto(Evaluation ev) {
+                Map<String, Object> dto = new HashMap<>();
+                dto.put("id", ev.getId());
+                dto.put("score", ev.getScore());
+                dto.put("transcript", ev.getTranscript());
+                dto.put("expectedTextSnapshot", ev.getExpectedTextSnapshot());
+                dto.put("mistakes", ev.getMistakes());
+                dto.put("audioUrl", ev.getAudioUrl());
+                dto.put("createdAt", ev.getCreatedAt());
+
+                Sentence s = ev.getSentence();
+                if (s != null) {
+                        Map<String, Object> sentenceMap = new HashMap<>();
+                        sentenceMap.put("id", s.getId());
+                        sentenceMap.put("content", s.getContent());
+                        Lesson l = s.getLesson();
+                        if (l != null) {
+                                Map<String, Object> lessonMap = new HashMap<>();
+                                lessonMap.put("id", l.getId());
+                                lessonMap.put("title", l.getTitle());
+                                sentenceMap.put("lesson", lessonMap);
+                        }
+                        dto.put("sentence", sentenceMap);
+                }
+                return dto;
+        }
 }

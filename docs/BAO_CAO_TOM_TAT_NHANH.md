@@ -22,7 +22,7 @@
 | **Backend Core** | Render Web Service (Docker Java 17) | [https://english-backend-bgos.onrender.com](https://english-backend-bgos.onrender.com) | ✅ Live 24/7 (HTTPS) |
 | **AI Service** | Render Web Service (FastAPI Whisper) | Nằm trong mạng nội bộ Blueprint Render | ✅ Live 24/7 (Port 8000) |
 | **Database** | Render Managed PostgreSQL 16 | `dpg-dbp4abom7kps739pmcd0-a:5432` | ✅ Available (SSL) |
-| **Media Storage** | Cloudinary Media CDN | `res.cloudinary.com/dqqbvzmrr` | ✅ Hoạt động ổn định |
+| **Media Storage** | Cloudinary Media CDN | `res.cloudinary.com/dstpzjcom` | ✅ Hoạt động ổn định |
 | **Giám sát Uptime** | UptimeRobot & GitHub Keep-Alive | Ping định kỳ 5-10 phút/lần | ✅ **100% Uptime** |
 
 ---
