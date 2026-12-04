@@ -23,6 +23,7 @@ import com.example.backend_core.repository.SentenceRepository;
 import com.example.backend_core.repository.UserRepository;
 import com.example.backend_core.service.AIService;
 import com.example.backend_core.service.CloudinaryService;
+import com.example.backend_core.service.SmartReviewService;
 import com.google.gson.Gson;
 
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class EvaluationController {
 
         private final AIService aiService;
         private final CloudinaryService cloudinaryService;
+        private final SmartReviewService smartReviewService;
         private final SentenceRepository sentenceRepository;
         private final UserRepository userRepository;
         private final EvaluationRepository evaluationRepository;
@@ -124,6 +126,28 @@ public class EvaluationController {
                                 .collect(Collectors.toList());
 
                 return ResponseEntity.ok(history);
+        }
+
+        // GET /api/evaluate/weak-words — PostgreSQL 16 JSONB aggregation cho Smart Review
+        @GetMapping("/weak-words")
+        public ResponseEntity<?> getWeakWords(Authentication authentication) {
+                if (authentication == null || authentication.getName() == null) {
+                        return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+                }
+                User user = userRepository.findByUsername(authentication.getName())
+                                .orElseThrow(() -> new RuntimeException("User not found: " + authentication.getName()));
+                return ResponseEntity.ok(smartReviewService.getWeakWordsAnalytics(user.getId()));
+        }
+
+        // POST /api/evaluate/smart-review/save-all — lưu Top từ hay sai vào Sổ cá nhân
+        @PostMapping("/smart-review/save-all")
+        public ResponseEntity<?> saveWeakWordsToDeck(Authentication authentication) {
+                if (authentication == null || authentication.getName() == null) {
+                        return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+                }
+                User user = userRepository.findByUsername(authentication.getName())
+                                .orElseThrow(() -> new RuntimeException("User not found: " + authentication.getName()));
+                return ResponseEntity.ok(smartReviewService.saveWeakWordsToDeck(user));
         }
 
         private Map<String, Object> toSafeHistoryDto(Evaluation ev) {

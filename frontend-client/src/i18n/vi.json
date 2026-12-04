@@ -203,6 +203,20 @@
       "tierRetry": "Cần luyện thêm (<60%)",
       "deckGoalTitle": "Từ vựng cá nhân",
       "goalProgress": "{{count}} từ trong sổ tay đám mây"
+    },
+    "smartReview": {
+      "title": "Bản đồ Lỗi Phát âm & Ôn tập Thông minh",
+      "subtitle": "Truy vấn trực tiếp trên cột JSONB của {{count}} lượt chấm điểm trong PostgreSQL 16",
+      "saveAllBtn": "Lưu tất cả vào Sổ cá nhân",
+      "savingBtn": "Đang lưu...",
+      "savedFeedback": "Đã thêm {{added}} từ vào Sổ từ vựng cá nhân ({{skipped}} từ đã có sẵn).",
+      "saveError": "Không thể lưu danh sách từ ôn tập lúc này.",
+      "loading": "Đang phân tích dữ liệu JSONB từ PostgreSQL...",
+      "emptyTitle": "Chưa ghi nhận lỗi phát âm lặp lại",
+      "emptyDesc": "Hãy luyện đọc thêm các bài học để hệ thống tổng hợp các từ cần cải thiện.",
+      "missedCount": "Sai {{count}} lần",
+      "listenWord": "Nghe mẫu",
+      "practiceLesson": "Luyện lại bài"
     }
   },
   "historyPage": {

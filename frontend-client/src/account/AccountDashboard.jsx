@@ -5,6 +5,7 @@ import { getUser, logout } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
 import { BarChart3, Camera, Check, Pencil, Sparkles, X } from "lucide-react";
 import ProfileAnalyticsCharts from "./ProfileAnalyticsCharts";
+import WeakWordsHeatmap from "./WeakWordsHeatmap";
 
 const COVER_PRESETS = [
     {
@@ -1261,12 +1262,23 @@ export default function AccountDashboard() {
                         <OverviewTab history={history} savedWords={savedWords} t={t} />
                     )}
                     {activeTab === "analytics" && (
-                        <ProfileAnalyticsCharts
-                            history={history}
-                            savedWords={savedWords}
-                            dailyGoal={user?.dailyGoal || 10}
-                            t={t}
-                        />
+                        <>
+                            <ProfileAnalyticsCharts
+                                history={history}
+                                savedWords={savedWords}
+                                dailyGoal={user?.dailyGoal || 10}
+                                t={t}
+                            />
+                            <WeakWordsHeatmap
+                                t={t}
+                                onWordsSaved={() => {
+                                    api.get("/api/user-vocabulary")
+                                        .then((res) => (res.ok ? res.json() : null))
+                                        .then((data) => { if (Array.isArray(data)) setSavedWords(data); })
+                                        .catch(() => {});
+                                }}
+                            />
+                        </>
                     )}
                     {activeTab === "history" && (
                         <HistoryTab history={history} loading={historyLoading} error={historyError} t={t} />

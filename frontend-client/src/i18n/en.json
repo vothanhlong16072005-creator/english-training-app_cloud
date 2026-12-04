@@ -203,6 +203,20 @@
       "tierRetry": "Needs Retry (<60%)",
       "deckGoalTitle": "Personal Deck",
       "goalProgress": "{{count}} cloud-synced words"
+    },
+    "smartReview": {
+      "title": "Pronunciation Error Heatmap & Smart Review",
+      "subtitle": "Aggregated directly on JSONB records across {{count}} evaluations in PostgreSQL 16",
+      "saveAllBtn": "Save Weak Words to Deck",
+      "savingBtn": "Saving...",
+      "savedFeedback": "Added {{added}} weak words to your Personal Deck ({{skipped}} already saved).",
+      "saveError": "Could not save weak words right now.",
+      "loading": "Querying JSONB analytics from PostgreSQL...",
+      "emptyTitle": "No recurring pronunciation mistakes yet",
+      "emptyDesc": "Complete a few speaking sessions and your top missed words will appear here.",
+      "missedCount": "{{count}} misses",
+      "listenWord": "Listen",
+      "practiceLesson": "Practice lesson"
     }
   },
   "historyPage": {

@@ -3,6 +3,7 @@ package com.example.backend_core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -10,8 +11,10 @@ import org.junit.jupiter.api.Test;
 
 import com.example.backend_core.config.seed.LessonContentSeedCatalog;
 import com.example.backend_core.config.seed.VocabularySeedCatalog;
+import com.example.backend_core.model.Evaluation;
 import com.example.backend_core.model.User;
 import com.example.backend_core.service.AIService;
+import com.example.backend_core.service.SmartReviewService;
 import com.example.backend_core.service.UserService;
 
 class CoreLogicUnitTest {
@@ -61,6 +64,18 @@ class CoreLogicUnitTest {
             assertFalse(lesson.sentences().isEmpty(), "Lesson must include starter sentences: " + lesson.title());
             assertTrue(expandedVideoIds.add(lesson.videoId()), "Duplicate videoId: " + lesson.videoId());
         }
+    }
+
+    @Test
+    void smartReviewLookup_matchesLatestEvaluationContainingWeakWord() {
+        Evaluation older = new Evaluation();
+        older.setExpectedTextSnapshot("Good morning Mia.");
+        Evaluation newer = new Evaluation();
+        newer.setExpectedTextSnapshot("Let's check our deployment pipeline.");
+
+        var matched = SmartReviewService.findLatestEvaluationContainingWord(List.of(newer, older), "deployment");
+        assertSame(newer, matched);
+        assertNull(SmartReviewService.findLatestEvaluationContainingWord(List.of(newer, older), "nonexistent"));
     }
 }
 
