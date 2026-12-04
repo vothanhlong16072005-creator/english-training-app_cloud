@@ -315,7 +315,7 @@ function CuratedTopicGrid({ topics, onSelectTopic }) {
 
   if (topics.length === 0) {
     return (
-      <div className="text-center py-20 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
+      <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
         <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-500 mx-auto flex items-center justify-center mb-3">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -399,7 +399,7 @@ function PersonalDeckView({
 
   if (!isLoggedIn) {
     return (
-      <div className="rounded-3xl border border-[var(--border-color)] bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-[var(--surface-bg)] p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm">
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg)] p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-sm">
         <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mx-auto flex items-center justify-center mb-5">
           <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
@@ -457,7 +457,7 @@ function PersonalDeckView({
             disabled={words.length === 0}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
               words.length > 0
-                ? "bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/20 cursor-pointer"
+                ? "bg-[#121117] hover:bg-[#272530] dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-primary-hover)] text-white shadow-sm cursor-pointer"
                 : "bg-[var(--surface-bg-muted)] text-[var(--text-muted)] border border-[var(--border-color)] opacity-50 cursor-not-allowed"
             }`}
           >
@@ -471,7 +471,7 @@ function PersonalDeckView({
 
       {/* Words Grid or Empty State */}
       {words.length === 0 ? (
-        <div className="text-center py-20 rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
+        <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
           <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 mx-auto flex items-center justify-center mb-4">
             <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
@@ -847,7 +847,7 @@ function FlashcardMode({ title, words, onBack }) {
           style={{ perspective: "1000px" }}
         >
           <div
-            className="w-full h-full relative transition-transform duration-500 rounded-3xl"
+            className="w-full h-full relative transition-transform duration-500 rounded-2xl"
             style={{
               transformStyle: "preserve-3d",
               transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -855,7 +855,7 @@ function FlashcardMode({ title, words, onBack }) {
           >
             {/* Front Side */}
             <div
-              className="absolute inset-0 bg-[var(--surface-bg)] border-2 border-[var(--border-color)] rounded-3xl flex flex-col items-center justify-between p-8 shadow-xl"
+              className="absolute inset-0 bg-[var(--surface-bg)] border border-[var(--border-strong)] rounded-2xl flex flex-col items-center justify-between p-8 shadow-xl"
               style={{ backfaceVisibility: "hidden" }}
             >
               <div className="w-full flex items-center justify-between text-[var(--text-muted)]">
@@ -901,7 +901,7 @@ function FlashcardMode({ title, words, onBack }) {
 
             {/* Back Side */}
             <div
-              className="absolute inset-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl flex flex-col items-center justify-between p-8 text-white shadow-2xl"
+              className="absolute inset-0 bg-[#121117] dark:bg-[#1E293B] border border-[var(--border-strong)] rounded-2xl flex flex-col items-center justify-between p-8 text-white shadow-2xl"
               style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
             >
               <div className="w-full flex items-center justify-between text-indigo-200">
@@ -1159,7 +1159,7 @@ export default function Vocabulary() {
               <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
                 {t("vocabularyPage.metricsPersonal")}
               </div>
-              <div className="text-lg font-black text-purple-600 dark:text-purple-400 leading-tight">
+              <div className="font-mono-ipa text-lg font-black text-[var(--accent-primary)] leading-tight">
                 {isLoggedIn ? personalWords.length : "—"}
               </div>
             </div>

@@ -1,328 +1,344 @@
 import React, { useState, useEffect } from "react";
 import { api } from "../auth/apiClient";
+import { Save, Trash2, Plus, X, Loader2 } from "lucide-react";
 
 export default function LessonEditor({ initialLesson, onClose, onSaved }) {
-    const isEdit = !!initialLesson?.id;
+  const isEdit = !!initialLesson?.id;
 
-    // --- TẢ THANH LONG: TÂM PHÁP BÀI HỌC ---
-    const [lesson, setLesson] = useState({
-        title: initialLesson?.title || "",
-        description: initialLesson?.description || "",
-        youtubeUrl: initialLesson?.youtubeUrl || "",
-        videoId: initialLesson?.videoId || "",
-    });
+  const [lesson, setLesson] = useState({
+    title: initialLesson?.title || "",
+    description: initialLesson?.description || "",
+    youtubeUrl: initialLesson?.youtubeUrl || "",
+    videoId: initialLesson?.videoId || "",
+  });
 
-    // --- HỮU BẠCH HỔ: TRẬN ĐỒ CÂU CÚ ---
-    const [sentences, setSentences] = useState([]);
+  const [sentences, setSentences] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(isEdit);
+  const [error, setError] = useState("");
 
-    const [loading, setLoading] = useState(false);
-    const [fetching, setFetching] = useState(isEdit);
-    const [error, setError] = useState("");
-
-    // Thu thập câu cú nếu là bài học cũ
-    useEffect(() => {
-        if (isEdit) {
-            fetchSentences();
+  useEffect(() => {
+    if (!isEdit) return;
+    const loadSentences = async () => {
+      try {
+        const res = await api.get(`/api/sentences/lesson/${initialLesson.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSentences(Array.isArray(data) ? data : []);
         }
-    }, [initialLesson]);
-
-    const fetchSentences = async () => {
-        try {
-            const res = await api.get(`/api/sentences/lesson/${initialLesson.id}`);
-            if (res.ok) {
-                const data = await res.json();
-                setSentences(data);
-            }
-        } catch (err) {
-            console.error("Lỗi khi tải câu cú:", err);
-        } finally {
-            setFetching(false);
-        }
+      } catch (err) {
+        console.error("Lỗi khi tải danh sách câu:", err);
+      } finally {
+        setFetching(false);
+      }
     };
+    loadSentences();
+  }, [initialLesson, isEdit]);
 
-    // --- CHIÊU THỨC THAO TÚNG BÀI HỌC ---
-    const handleLessonChange = (e) => {
-        setLesson({ ...lesson, [e.target.name]: e.target.value });
-    };
+  const handleLessonChange = (e) => {
+    setLesson({ ...lesson, [e.target.name]: e.target.value });
+  };
 
-    // --- CHIÊU THỨC THAO TÚNG CÂU CÚ ---
-    const addSentence = () => {
-        setSentences([
-            ...sentences,
-            { id: Date.now() * -1, content: "", translation: "", ipa: "", startTime: 0, endTime: 0, isNew: true } // ID âm để đánh dấu là hàng mới chưa lên Server
-        ]);
-    };
+  const addSentence = () => {
+    setSentences([
+      ...sentences,
+      {
+        id: Date.now() * -1,
+        content: "",
+        translation: "",
+        ipa: "",
+        startTime: 0,
+        endTime: 0,
+        isNew: true,
+      },
+    ]);
+  };
 
-    const updateSentence = (index, field, value) => {
-        const newSentences = [...sentences];
-        newSentences[index][field] = value;
-        setSentences(newSentences);
-    };
+  const updateSentence = (index, field, value) => {
+    const updated = [...sentences];
+    updated[index] = { ...updated[index], [field]: value };
+    setSentences(updated);
+  };
 
-    const removeSentence = (index) => {
-        const newSentences = [...sentences];
-        newSentences.splice(index, 1);
-        setSentences(newSentences);
-    };
+  const removeSentence = (index) => {
+    const updated = [...sentences];
+    updated.splice(index, 1);
+    setSentences(updated);
+  };
 
-    // --- ĐÒN QUYẾT ĐỊNH: XUẤT THỦ LƯU TRỮ ---
-    // const handleSave = async () => {
-    //     setError("");
-    //     setLoading(true);
-    //     try {
-    //         // 1. Lưu Bài Học trước
-    //         let savedLessonId = initialLesson?.id;
-    //         const lessonRes = isEdit
-    //             ? await api.put(`/api/lessons/${savedLessonId}`, lesson)
-    //             : await api.post(`/api/lessons`, lesson);
+  const handleSaveLessonInfo = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const lessonRes = isEdit
+        ? await api.put(`/api/lessons/${initialLesson.id}`, lesson)
+        : await api.post(`/api/lessons`, lesson);
 
-    //         if (!lessonRes.ok) throw new Error("Chân khí rối loạn, không thể lưu Bài Học!");
+      if (!lessonRes.ok) throw new Error("Không thể lưu thông tin bài học.");
 
-    //         if (!isEdit) {
-    //             const newLessonData = await lessonRes.json();
-    //             savedLessonId = newLessonData.id;
-    //         }
+      onSaved();
+      if (!isEdit) onClose();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    //         // 2. Lưu Câu Cú sau (Tùy thuộc vào việc Backend của ngươi hỗ trợ Bulk Save hay phải gọi từng nhát)
-    //         // Lão phu giả định ngươi gọi 1 API để cập nhật toàn bộ mảng sentences cho nhanh
-    //         const sentencePayload = sentences.map((s, idx) => ({
-    //             ...s,
-    //             id: s.isNew ? null : s.id, // Xóa ID ảo đi
-    //             lessonId: savedLessonId,
-    //             orderIndex: idx // Ép thứ tự hiển thị
-    //         }));
+  const saveSingleSentence = async (idx) => {
+    const sen = sentences[idx];
+    try {
+      const payload = { ...sen, lessonId: initialLesson.id, orderIndex: idx };
+      const res = sen.isNew
+        ? await api.post(`/api/sentences`, payload)
+        : await api.put(`/api/sentences/${sen.id}`, payload);
 
-    //         const sentRes = await api.post(`/api/lessons/${savedLessonId}/sentences/bulk`, sentencePayload);
-    //         if (!sentRes.ok) throw new Error("Khí huyết đảo nghịch, không thể lưu Câu Cú!");
+      if (!res.ok) throw new Error("Lưu câu thoại thất bại!");
 
-    //         onSaved();
-    //         onClose();
-    //     } catch (err) {
-    //         setError(err.message);
-    //     } finally {
-    //         setLoading(false);
-    //     }
-    // };
-    // --- ĐÒN QUYẾT ĐỊNH: CHỈ LƯU THÔNG TIN BÀI HỌC (TẢ THANH LONG) ---
-    const handleSaveLessonInfo = async () => {
-        setError("");
-        setLoading(true);
-        try {
-            let savedLessonId = initialLesson?.id;
-            const lessonRes = isEdit
-                ? await api.put(`/api/lessons/${savedLessonId}`, lesson)
-                : await api.post(`/api/lessons`, lesson);
+      if (sen.isNew) {
+        const savedData = await res.json();
+        updateSentence(idx, "id", savedData.id);
+        updateSentence(idx, "isNew", false);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
-            if (!lessonRes.ok) throw new Error("Chân khí rối loạn, không thể lưu Bài Học!");
+  const deleteSingleSentence = async (idx) => {
+    const sen = sentences[idx];
+    if (sen.isNew) {
+      removeSentence(idx);
+      return;
+    }
 
-            alert("Đã lưu thông tin bài học thành công!");
-            onSaved();
-            // Không onClose nữa, để người ta còn ở lại sửa câu cú!
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
+    if (window.confirm("Bạn có chắc muốn xóa câu thoại này?")) {
+      try {
+        const res = await api.delete(`/api/sentences/${sen.id}`);
+        if (!res.ok) throw new Error("Không thể xóa câu thoại!");
+        removeSentence(idx);
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+  };
 
+  return (
+    <div className="fixed inset-0 z-50 flex bg-black/55 backdrop-blur-sm sm:p-4 lg:p-8">
+      <div className="bg-[var(--page-bg)] text-[var(--text-primary)] w-full h-full rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[var(--border-strong)]">
+        {/* Top Bar */}
+        <div className="bg-[var(--surface-bg)] px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <h2 className="text-xl font-extrabold text-[var(--text-primary)]">
+              {isEdit ? "Chỉnh sửa bài học" : "Tạo bài học mới"}
+            </h2>
+            <p className="font-mono-ipa text-xs text-[var(--text-muted)]">
+              {isEdit ? `Lesson ID: #${initialLesson.id}` : "New YouTube Shadowing Lesson"}
+            </p>
+          </div>
 
-    // --- LƯU LẺ TỪNG CÂU ---
-    const saveSingleSentence = async (idx) => {
-        const sen = sentences[idx];
-        try {
-            const payload = { ...sen, lessonId: initialLesson.id, orderIndex: idx };
-
-            let res;
-            if (sen.isNew) {
-                // Câu mới thì dùng POST
-                res = await api.post(`/api/sentences`, payload);
-            } else {
-                // Câu cũ thì dùng PUT
-                res = await api.put(`/api/sentences/${sen.id}`, payload);
-            }
-
-            if (!res.ok) throw new Error("Lưu câu thất bại!");
-
-            // Xóa mác 'isNew' và cập nhật ID thật từ Server trả về nếu là câu mới
-            if (sen.isNew) {
-                const savedData = await res.json();
-                updateSentence(idx, 'id', savedData.id);
-                updateSentence(idx, 'isNew', false);
-            }
-            // Ngươi có thể thêm thông báo Toast nhỏ gọn ở đây
-            console.log("Lưu câu thành công!");
-        } catch (err) {
-            alert(err.message);
-        }
-    };
-
-    // --- XÓA LẺ TỪNG CÂU ---
-    const deleteSingleSentence = async (idx) => {
-        const sen = sentences[idx];
-        if (sen.isNew) {
-            // Chưa lên Server thì chỉ cần xóa khỏi màn hình
-            removeSentence(idx);
-            return;
-        }
-
-        if (window.confirm("Ngươi có chắc muốn băm nát câu này?")) {
-            try {
-                const res = await api.delete(`/api/sentences/${sen.id}`);
-                if (!res.ok) throw new Error("Không thể xóa!");
-                removeSentence(idx); // Giết xong trên Server thì xóa khỏi màn hình
-            } catch (err) {
-                alert(err.message);
-            }
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 z-50 flex bg-stone-900/60 backdrop-blur-sm sm:p-4 lg:p-8">
-            {/* Khung chiến địa tràn viền */}
-            <div className="bg-[#f4f1ea] w-full h-full rounded-[2rem] shadow-2xl flex flex-col overflow-hidden relative border border-stone-200">
-
-                {/* Thanh điều khiển trên cùng (Top Bar) */}
-                <div className="bg-white px-8 py-4 border-b border-stone-200 flex items-center justify-between shrink-0">
-                    <div>
-                        <h2 className="text-2xl font-bold text-stone-800">
-                            {isEdit ? "Tu Sửa Bí Kíp" : "Khai Bút Bí Kíp Mới"}
-                        </h2>
-                        <p className="text-sm text-stone-500">
-                            {isEdit ? `ID Bí kíp: ${initialLesson.id}` : "Đang tạo mới..."}
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        {error && <span className="text-sm font-medium text-rose-500 bg-rose-50 px-3 py-1 rounded-lg">{error}</span>}
-                        <button onClick={onClose} className="px-6 py-2.5 text-stone-600 font-medium hover:bg-stone-100 rounded-xl transition-colors">
-                            Hủy bỏ
-                        </button>
-                        <button
-                            onClick={handleSaveLessonInfo}
-                            disabled={loading}
-                            className="px-8 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50"
-                        >
-                            {loading ? "Đang vận công..." : "Lưu Trận Đồ"}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Phân đôi thiên hạ: Trái - Phải */}
-                <div className="flex flex-1 overflow-hidden">
-
-                    {/* TẢ THANH LONG: Thông tin bài học (Cố định) */}
-                    <div className="w-1/3 bg-white border-r border-stone-200 p-8 overflow-y-auto">
-                        <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest mb-6">Thông Tin Cơ Bản</h3>
-
-                        <div className="space-y-5">
-                            <div>
-                                <label className="block text-sm font-bold text-stone-700 mb-2">Tiêu đề</label>
-                                <input name="title" value={lesson.title} onChange={handleLessonChange} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-shadow" placeholder="VD: Luyện khí kỳ cơ bản" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-stone-700 mb-2">Mô tả</label>
-                                <textarea name="description" value={lesson.description} onChange={handleLessonChange} rows={4} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-shadow resize-none" placeholder="Đôi lời tóm tắt về bí kíp này..." />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-stone-700 mb-2">YouTube URL</label>
-                                <input name="youtubeUrl" value={lesson.youtubeUrl} onChange={handleLessonChange} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-shadow" placeholder="https://..." />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-stone-700 mb-2">Video ID</label>
-                                <input name="videoId" value={lesson.videoId} onChange={handleLessonChange} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-shadow" placeholder="dQw4w9WgXcQ" />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* HỮU BẠCH HỔ: Danh sách câu cú (Cuộn độc lập) */}
-                    <div className="w-2/3 bg-stone-50 p-8 overflow-y-auto relative">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-sm font-bold text-stone-400 uppercase tracking-widest">Khẩu Quyết (Câu Cú)</h3>
-                            <span className="text-xs font-bold bg-stone-200 text-stone-600 px-3 py-1 rounded-full">{sentences.length} câu</span>
-                        </div>
-
-                        {fetching ? (
-                            <div className="py-20 text-center text-stone-400 font-medium animate-pulse">Đang rà soát tàng thư lấy câu cú...</div>
-                        ) : (
-                            <div className="space-y-4 mb-20">
-                                {sentences.map((sen, idx) => (
-                                    <div key={sen.id} className="bg-white p-5 rounded-2xl shadow-sm border border-stone-100 flex gap-4 items-start group">
-
-                                        {/* Cột đánh số */}
-                                        <div className="w-8 h-8 shrink-0 bg-amber-100 text-amber-700 font-bold rounded-full flex items-center justify-center text-sm">
-                                            {idx + 1}
-                                        </div>
-
-                                        {/* Nội dung câu */}
-                                        <div className="flex-1 space-y-3">
-                                            <div className="flex gap-3">
-                                                <input
-                                                    value={sen.content}
-                                                    onChange={(e) => updateSentence(idx, 'content', e.target.value)}
-                                                    placeholder="Văn bản gốc (English)..."
-                                                    className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-100 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-none"
-                                                />
-                                                <input
-                                                    value={sen.ipa}
-                                                    onChange={(e) => updateSentence(idx, 'ipa', e.target.value)}
-                                                    placeholder="Phiên âm (IPA)"
-                                                    className="w-1/3 px-4 py-2.5 bg-stone-50 border border-stone-100 rounded-lg text-sm text-stone-500 focus:ring-2 focus:ring-amber-500 outline-none font-mono"
-                                                />
-                                            </div>
-                                            <div className="flex gap-3">
-                                                <input
-                                                    value={sen.translation}
-                                                    onChange={(e) => updateSentence(idx, 'translation', e.target.value)}
-                                                    placeholder="Nghĩa tiếng Việt..."
-                                                    className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-100 rounded-lg text-sm text-stone-600 focus:ring-2 focus:ring-amber-500 outline-none"
-                                                />
-                                                <div className="w-1/3 flex items-center gap-2">
-                                                    <input type="number" value={sen.startTime} onChange={(e) => updateSentence(idx, 'startTime', e.target.value)} placeholder="Start" className="w-1/2 px-3 py-2.5 bg-stone-50 border border-stone-100 rounded-lg text-xs text-center focus:ring-2 focus:ring-amber-500 outline-none" />
-                                                    <span className="text-stone-300">-</span>
-                                                    <input type="number" value={sen.endTime} onChange={(e) => updateSentence(idx, 'endTime', e.target.value)} placeholder="End" className="w-1/2 px-3 py-2.5 bg-stone-50 border border-stone-100 rounded-lg text-xs text-center focus:ring-2 focus:ring-amber-500 outline-none" />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Nút hành động cho từng câu */}
-                                        <div className="flex flex-col gap-2 shrink-0">
-                                            <button
-                                                onClick={() => saveSingleSentence(idx)}
-                                                className="w-8 h-8 flex items-center justify-center text-emerald-500 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
-                                                title="Lưu câu này"
-                                            >
-                                                💾
-                                            </button>
-                                            <button
-                                                onClick={() => deleteSingleSentence(idx)}
-                                                className="w-8 h-8 flex items-center justify-center text-rose-500 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
-                                                title="Xóa câu này"
-                                            >
-                                                🗑️
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                {sentences.length === 0 && (
-                                    <div className="text-center py-10 text-stone-400 text-sm">Chưa có khẩu quyết nào. Hãy thêm mới!</div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Nút Thêm Câu Cú trôi nổi ở dưới */}
-                        <div className="absolute bottom-8 left-8 right-8">
-                            <button
-                                onClick={addSentence}
-                                className="w-full py-4 bg-white border-2 border-dashed border-stone-300 text-stone-500 font-bold rounded-2xl hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-all flex items-center justify-center gap-2"
-                            >
-                                <span className="text-xl">+</span> Bồi thêm Khẩu Quyết
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
+          <div className="flex items-center gap-3">
+            {error && (
+              <span className="text-xs font-semibold text-[var(--status-danger)] bg-[var(--status-danger-bg)] px-3 py-1.5 rounded-lg">
+                {error}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-bg-muted)] rounded-xl inline-flex items-center gap-1.5"
+            >
+              <X className="w-4 h-4" />
+              <span>Đóng</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveLessonInfo}
+              disabled={loading}
+              className="px-5 py-2 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-sm font-bold rounded-xl inline-flex items-center gap-2 disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              <span>{loading ? "Đang lưu..." : "Lưu bài học"}</span>
+            </button>
+          </div>
         </div>
-    );
+
+        {/* Split Editor */}
+        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+          {/* Left: Lesson Meta */}
+          <div className="w-full lg:w-1/3 bg-[var(--surface-bg)] border-b lg:border-b-0 lg:border-r border-[var(--border-color)] p-6 overflow-y-auto">
+            <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-5">
+              Thông tin bài học
+            </h3>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                  Tiêu đề
+                </label>
+                <input
+                  name="title"
+                  value={lesson.title}
+                  onChange={handleLessonChange}
+                  className="w-full px-3.5 py-2.5 bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                  placeholder="Ví dụ: Ordering coffee in English"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                  Mô tả
+                </label>
+                <textarea
+                  name="description"
+                  value={lesson.description}
+                  onChange={handleLessonChange}
+                  rows={4}
+                  className="w-full px-3.5 py-2.5 bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] resize-none"
+                  placeholder="Mô tả ngắn gọn nội dung luyện tập..."
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                  YouTube URL
+                </label>
+                <input
+                  name="youtubeUrl"
+                  value={lesson.youtubeUrl}
+                  onChange={handleLessonChange}
+                  className="w-full px-3.5 py-2.5 bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                  Video ID
+                </label>
+                <input
+                  name="videoId"
+                  value={lesson.videoId}
+                  onChange={handleLessonChange}
+                  className="font-mono-ipa w-full px-3.5 py-2.5 bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                  placeholder="dQw4w9WgXcQ"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Sentences */}
+          <div className="flex-1 p-6 overflow-y-auto flex flex-col">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                Danh sách câu thoại
+              </h3>
+              <span className="font-mono-ipa text-xs font-bold bg-[var(--surface-bg-muted)] text-[var(--text-secondary)] px-3 py-1 rounded-md border border-[var(--border-color)]">
+                {sentences.length} câu
+              </span>
+            </div>
+
+            {fetching ? (
+              <div className="py-16 flex items-center justify-center gap-2 text-sm text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang tải danh sách câu thoại...</span>
+              </div>
+            ) : (
+              <div className="space-y-3 flex-1">
+                {sentences.map((sen, idx) => (
+                  <div
+                    key={sen.id}
+                    className="editorial-card p-4 rounded-xl flex gap-3 items-start"
+                  >
+                    <div className="font-mono-ipa w-7 h-7 shrink-0 bg-[var(--accent-soft)] text-[var(--accent-primary)] font-bold rounded-lg flex items-center justify-center text-xs">
+                      {idx + 1}
+                    </div>
+
+                    <div className="flex-1 space-y-2.5">
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          value={sen.content}
+                          onChange={(e) => updateSentence(idx, "content", e.target.value)}
+                          placeholder="Câu tiếng Anh..."
+                          className="flex-1 px-3 py-2 bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-primary)] outline-none"
+                        />
+                        <input
+                          value={sen.ipa || ""}
+                          onChange={(e) => updateSentence(idx, "ipa", e.target.value)}
+                          placeholder="Phiên âm IPA"
+                          className="sm:w-1/3 px-3 py-2 bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-secondary)] font-mono-ipa focus:ring-2 focus:ring-[var(--accent-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          value={sen.translation || ""}
+                          onChange={(e) => updateSentence(idx, "translation", e.target.value)}
+                          placeholder="Nghĩa tiếng Việt..."
+                          className="flex-1 px-3 py-2 bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-secondary)] focus:ring-2 focus:ring-[var(--accent-primary)] outline-none"
+                        />
+                        <div className="sm:w-1/3 flex items-center gap-2">
+                          <input
+                            type="number"
+                            value={sen.startTime}
+                            onChange={(e) => updateSentence(idx, "startTime", e.target.value)}
+                            placeholder="Start"
+                            className="font-mono-ipa w-1/2 px-2.5 py-2 bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-lg text-xs text-center outline-none"
+                          />
+                          <span className="text-[var(--text-muted)]">-</span>
+                          <input
+                            type="number"
+                            value={sen.endTime}
+                            onChange={(e) => updateSentence(idx, "endTime", e.target.value)}
+                            placeholder="End"
+                            className="font-mono-ipa w-1/2 px-2.5 py-2 bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-lg text-xs text-center outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => saveSingleSentence(idx)}
+                        className="w-8 h-8 flex items-center justify-center text-[var(--status-success)] bg-[var(--status-success-bg)] hover:opacity-80 rounded-lg"
+                        title="Lưu câu này"
+                        aria-label="Save sentence"
+                      >
+                        <Save className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteSingleSentence(idx)}
+                        className="w-8 h-8 flex items-center justify-center text-[var(--status-danger)] bg-[var(--status-danger-bg)] hover:opacity-80 rounded-lg"
+                        title="Xóa câu này"
+                        aria-label="Delete sentence"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {sentences.length === 0 && (
+                  <div className="text-center py-10 text-sm text-[var(--text-muted)]">
+                    Chưa có câu thoại nào.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isEdit && (
+              <div className="pt-4 mt-4 border-t border-[var(--border-color)]">
+                <button
+                  type="button"
+                  onClick={addSentence}
+                  className="w-full py-3 bg-[var(--surface-bg)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-sm rounded-xl hover:bg-[var(--surface-bg-muted)] inline-flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Thêm câu thoại mới</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

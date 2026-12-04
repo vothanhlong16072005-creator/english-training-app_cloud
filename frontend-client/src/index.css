@@ -1,86 +1,151 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
-  --page-bg: #f8fafc;
-  --page-bg-soft: #f1f5f9;
-  --surface-bg: rgba(255, 255, 255, 0.7);
-  --surface-bg-muted: rgba(248, 250, 252, 0.5);
-  --surface-hover: rgba(241, 245, 249, 0.8);
-  --border-color: rgba(226, 232, 240, 0.8);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --shadow-color: 15, 23, 42;
+  --page-bg: #FAFAF9;
+  --page-bg-soft: #F4F4F2;
+  --surface-bg: #FFFFFF;
+  --surface-bg-muted: #F4F4F2;
+  --surface-hover: #ECECE8;
+  --border-color: rgba(18, 17, 23, 0.08);
+  --border-strong: rgba(18, 17, 23, 0.16);
+  --text-primary: #121117;
+  --text-secondary: #4A4955;
+  --text-muted: #71707E;
+
+  --accent-primary: #2563EB;
+  --accent-primary-hover: #1D4ED8;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+
+  /* Preply-inspired Coral-Pink Editorial Banner */
+  --banner-surface: #FF85B3;
+  --banner-border: rgba(18, 17, 23, 0.22);
+  --banner-text: #121117;
+  --banner-text-muted: rgba(18, 17, 23, 0.78);
+  --cta-ink: #121117;
+  --cta-ink-hover: #272530;
+  --cta-ink-text: #FFFFFF;
+
+  --status-success: #059669;
+  --status-success-bg: #ECFDF5;
+  --status-danger: #E11D48;
+  --status-danger-bg: #FFF1F2;
+  --status-warning: #D97706;
+  --status-warning-bg: #FFFBEB;
+
+  --shadow-card: 0 1px 2px rgba(18, 17, 23, 0.04), 0 8px 24px -4px rgba(18, 17, 23, 0.07);
 }
 
 :root.dark {
   color-scheme: dark;
-  --page-bg: #030712; /* Deep space black/blue */
-  --page-bg-soft: #0f172a;
-  --surface-bg: rgba(15, 23, 42, 0.4); /* Glassmorphism base */
-  --surface-bg-muted: rgba(15, 23, 42, 0.2);
-  --surface-hover: rgba(30, 41, 59, 0.6);
-  --border-color: rgba(255, 255, 255, 0.08); /* Delicate border */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --shadow-color: 0, 0, 0;
+  --page-bg: #0B0F17;
+  --page-bg-soft: #121826;
+  --surface-bg: #121826;
+  --surface-bg-muted: #1A2234;
+  --surface-hover: #232D42;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  --accent-primary: #3B82F6;
+  --accent-primary-hover: #60A5FA;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+
+  /* Dark Mode Coral-Pink Deep Editorial */
+  --banner-surface: #3B182E;
+  --banner-border: rgba(255, 133, 179, 0.35);
+  --banner-text: #FFFFFF;
+  --banner-text-muted: rgba(248, 250, 252, 0.8);
+  --cta-ink: #FF85B3;
+  --cta-ink-hover: #FF9EC2;
+  --cta-ink-text: #121117;
+
+  --status-success: #34D399;
+  --status-success-bg: rgba(16, 185, 129, 0.12);
+  --status-danger: #FB7185;
+  --status-danger-bg: rgba(244, 63, 94, 0.12);
+  --status-warning: #FBBF24;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px -4px rgba(0, 0, 0, 0.45);
 }
 
 html, body, #root {
   min-height: 100%;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
-  background: var(--page-bg);
+  background-color: var(--page-bg);
   color: var(--text-primary);
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.05) 0px, transparent 50%);
-  background-attachment: fixed;
-  transition: background-color 0.4s ease, color 0.4s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.dark body {
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+.font-mono-ipa {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Glassmorphism Utilities */
+.editorial-card {
+  background-color: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.editorial-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+/* Kept as clean alias for backward-compatible utility usage */
 .glass-panel {
   background-color: var(--surface-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 6px -1px rgba(var(--shadow-color), 0.1), 0 2px 4px -2px rgba(var(--shadow-color), 0.1);
 }
 
-.glass-panel:hover {
-  background-color: var(--surface-hover);
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-bg-muted) 25%,
+    var(--surface-hover) 50%,
+    var(--surface-bg-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
 
-/* Smooth Transitions */
 a, button, input, textarea, select {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }

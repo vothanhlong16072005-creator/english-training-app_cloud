@@ -241,7 +241,7 @@ function OverviewTab({ history, savedWords, t }) {
                 </div>
 
                 {studiedLessons.length === 0 ? (
-                    <div className="text-center py-8 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
+                    <div className="text-center py-8 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
                         <p className="text-xs text-[var(--text-muted)] font-medium mb-3">
                             Chưa có bài học nào trong danh sách. Bắt đầu bài học đầu tiên ngay!
                         </p>
@@ -300,7 +300,7 @@ function OverviewTab({ history, savedWords, t }) {
                 </div>
 
                 {recent.length === 0 ? (
-                    <div className="text-center py-12 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
+                    <div className="text-center py-12 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
                         <svg className="w-10 h-10 text-[var(--text-muted)] mx-auto mb-2 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                         </svg>
@@ -364,7 +364,7 @@ function HistoryTab({ history, loading, error, t }) {
 
     if (history.length === 0) {
         return (
-            <div className="text-center py-20 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
+            <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
                 <p className="text-sm font-semibold text-[var(--text-muted)] mb-4">{t("account.noPractice")}</p>
                 <button
                     onClick={() => navigate("/")}
@@ -549,7 +549,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
 
     if (flashcardMode) {
         if (done) return (
-            <div className="flex flex-col items-center justify-center py-16 gap-5 bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-3xl p-8 max-w-md mx-auto shadow-xl">
+            <div className="flex flex-col items-center justify-center py-16 gap-5 bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-2xl p-8 max-w-md mx-auto shadow-xl">
                 <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center">
                     <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -605,7 +605,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
                     onClick={() => { setIsFlipped(f => !f); if (!isFlipped) playAudio(current.word); }}
                 >
                     <div
-                        className="relative w-full rounded-3xl shadow-xl transition-transform duration-500"
+                        className="relative w-full rounded-2xl shadow-xl transition-transform duration-500"
                         style={{
                             transformStyle: "preserve-3d",
                             transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -613,7 +613,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
                         }}
                     >
                         <div
-                            className="absolute inset-0 flex flex-col items-center justify-between rounded-3xl p-8 bg-[var(--surface-bg)] border-2 border-[var(--border-color)]"
+                            className="absolute inset-0 flex flex-col items-center justify-between rounded-2xl p-8 bg-[var(--surface-bg)] border border-[var(--border-strong)]"
                             style={{ backfaceVisibility: "hidden" }}
                         >
                             <span className="text-[11px] font-mono uppercase tracking-widest font-bold text-[var(--text-muted)]">
@@ -627,7 +627,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
                         </div>
 
                         <div
-                            className="absolute inset-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl flex flex-col items-center justify-between p-8 text-white shadow-2xl"
+                            className="absolute inset-0 bg-[#121117] dark:bg-[#1E293B] border border-[var(--border-strong)] rounded-2xl flex flex-col items-center justify-between p-8 text-white shadow-2xl"
                             style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
                         >
                             <span className="text-[11px] font-mono uppercase tracking-widest font-bold text-indigo-200">
@@ -675,7 +675,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
 
     if (words.length === 0) {
         return (
-            <div className="text-center py-20 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
+            <div className="text-center py-20 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
                 <svg className="w-12 h-12 text-[var(--text-muted)] mx-auto mb-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
                 </svg>
@@ -821,7 +821,7 @@ export default function AccountDashboard() {
                 )}
 
                 {/* Profile Header */}
-                <div className="mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 rounded-3xl border p-6 sm:p-8 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
+                <div className="mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 rounded-2xl border p-6 sm:p-8 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
                     <UploadableAvatar user={user} onUploadSuccess={handleAvatarUploaded} />
 
                     <div className="flex-1 min-w-0 text-center sm:text-left">

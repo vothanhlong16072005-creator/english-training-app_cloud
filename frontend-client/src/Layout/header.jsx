@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { getUser, logout } from "../auth/authUtils";
 import { useTheme } from "../theme/ThemeContext";
 import { useTranslation } from "react-i18next";
+import { Sun, Moon, Languages, LogOut, Menu, X, AudioLines } from "lucide-react";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -9,11 +11,13 @@ const Header = () => {
   const user = getUser();
   const { isDark, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isVi = i18n.language === "vi";
 
   const handleLogout = () => {
     logout();
+    setMobileMenuOpen(false);
     navigate("/login");
   };
 
@@ -27,116 +31,209 @@ const Header = () => {
     { to: "/account", label: t("header.account") },
   ];
 
-  return (
-    <header className="sticky top-0 z-50 glass-panel border-b border-[var(--border-color)] px-6 py-3.5 flex items-center justify-between shadow-sm backdrop-blur-md">
-      {/* Logo liên kết trực tiếp về Trang Chủ */}
-      <Link 
-        to="/" 
-        className="flex items-center gap-3 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl px-1 py-0.5 transition-transform hover:scale-[1.02]"
-        title="Trang chủ EnglishMaster"
-      >
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-shadow">
-          <svg className="w-5 h-5 transition-transform group-hover:rotate-[-4deg]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-lg font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-transparent bg-clip-text tracking-tight font-display">
-            EnglishMaster
-          </span>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] -mt-1 hidden sm:inline">
-            Cloud Learning Platform
-          </span>
-        </div>
-      </Link>
+  const isRouteActive = (to) => {
+    if (to === "/") {
+      return location.pathname === "/" || location.pathname.startsWith("/lesson/");
+    }
+    return location.pathname.startsWith(to);
+  };
 
-      <nav className="hidden md:flex flex-1 justify-center">
-        <ul className="flex items-center gap-2 bg-[var(--surface-bg-muted)] p-1 rounded-full border border-[var(--border-color)]">
-          {navLinks.map((link) => {
-            const isActive = location.pathname === link.to;
-            return (
-              <li key={link.to}>
+  return (
+    <header className="sticky top-0 z-50 bg-[var(--surface-bg)]/95 backdrop-blur-md border-b border-[var(--border-color)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* Brand Wordmark */}
+        <div className="flex items-center gap-8">
+          <Link
+            to="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-lg py-1"
+            title="EnglishMaster"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#121117] dark:bg-[#FF85B3] flex items-center justify-center text-white dark:text-[#121117] transition-transform group-hover:scale-105">
+              <AudioLines className="w-4 h-4" strokeWidth={2.2} />
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
+                {t("header.brand")}
+              </span>
+              <span className="hidden lg:inline-block text-[11px] font-semibold text-[var(--text-muted)]">
+                {t("header.brandSub")}
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+            {navLinks.map((link) => {
+              const active = isRouteActive(link.to);
+              return (
                 <Link
+                  key={link.to}
                   to={link.to}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                    isActive
-                      ? "bg-[var(--surface-bg)] text-indigo-600 dark:text-indigo-400 shadow-sm border border-[var(--border-color)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
+                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-[var(--surface-bg-muted)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-bg-muted)]/60"
                   }`}
                 >
                   {link.label}
                 </Link>
-              </li>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Language Switch */}
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+            aria-label={isVi ? "Switch to English" : "Chuyển sang tiếng Việt"}
+            title={isVi ? "English" : "Tiếng Việt"}
+          >
+            <Languages className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>{isVi ? "VI" : "EN"}</span>
+          </button>
+
+          {/* Theme Switch */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+            aria-label={isDark ? t("header.lightLabel") : t("header.darkLabel")}
+            title={isDark ? t("header.light") : t("header.dark")}
+          >
+            {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+          </button>
+
+          <div className="w-px h-5 bg-[var(--border-color)] hidden sm:block" />
+
+          {/* User Auth Controls */}
+          {user ? (
+            <div className="hidden sm:flex items-center gap-2.5">
+              <Link
+                to="/account"
+                className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-[var(--surface-bg-muted)] transition-colors"
+              >
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.username}
+                    className="w-7 h-7 rounded-full object-cover border border-[var(--border-strong)]"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-[var(--accent-primary)] flex items-center justify-center text-white text-xs font-bold">
+                    {user.username?.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span className="text-sm font-semibold text-[var(--text-primary)] max-w-[140px] truncate hidden lg:inline">
+                  {user.username}
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)]"
+                aria-label={t("header.logout")}
+                title={t("header.logout")}
+              >
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span className="hidden lg:inline">{t("header.logout")}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                to="/login"
+                className="px-3.5 py-1.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--surface-bg-muted)]"
+              >
+                {t("header.login")}
+              </Link>
+              <Link
+                to="/register"
+                className="px-4 py-1.5 text-sm font-semibold text-white bg-[#121117] hover:bg-[#272530] dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-primary-hover)] rounded-lg"
+              >
+                {t("header.register")}
+              </Link>
+            </div>
+          )}
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--border-color)] text-[var(--text-primary)]"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-[var(--border-color)] bg-[var(--surface-bg)] px-4 py-4 space-y-2">
+          {navLinks.map((link) => {
+            const active = isRouteActive(link.to);
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3.5 py-2.5 rounded-lg text-sm font-semibold ${
+                  active
+                    ? "bg-[var(--surface-bg-muted)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {link.label}
+              </Link>
             );
           })}
-        </ul>
-      </nav>
 
-      <div className="flex items-center gap-4">
-        {/* Nút chuyển đổi sáng/tối */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[var(--surface-bg-muted)] border border-[var(--border-color)] hover:bg-[var(--surface-hover)] hover:scale-105 active:scale-95 transition-all shadow-sm"
-          aria-label={isDark ? t("header.lightLabel") : t("header.darkLabel")}
-          title={isDark ? t("header.light") : t("header.dark")}
-        >
-          <span className="text-lg leading-none">{isDark ? "☀" : "☾"}</span>
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide hidden sm:inline">{isDark ? t("header.light") : t("header.dark")}</span>
-        </button>
-
-        {/* Nút chuyển đổi ngôn ngữ */}
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[var(--surface-bg-muted)] border border-[var(--border-color)] hover:bg-[var(--surface-hover)] hover:scale-105 active:scale-95 transition-all shadow-sm"
-          aria-label={isVi ? "Switch to English" : "Chuyển sang tiếng Việt"}
-          title={isVi ? "English" : "Tiếng Việt"}
-        >
-          <span className="text-lg leading-none">{isVi ? "🇬🇧" : "🇻🇳"}</span>
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide hidden sm:inline">{isVi ? "EN" : "VN"}</span>
-        </button>
-
-        <div className="w-px h-6 bg-[var(--border-color)] mx-1 hidden sm:block"></div>
-
-        {user ? (
-          <div className="flex items-center gap-3">
-            <Link
-              to="/account"
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-            >
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.username}
-                  className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-400 shadow-sm"
-                />
-              ) : (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold ring-2 ring-indigo-400 shadow-sm">
-                  {user.username?.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <span className="text-sm font-bold hidden md:inline text-[var(--text-primary)]">{user.username}</span>
-            </Link>
-
-            <button 
-              onClick={handleLogout} 
-              className="px-3 py-1.5 text-sm font-bold text-rose-500 hover:text-white hover:bg-rose-500 rounded-lg transition-colors border border-transparent hover:border-rose-600 hidden sm:block"
-            >
-              {t("header.logout")}
-            </button>
+          <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
+            {user ? (
+              <>
+                <Link
+                  to="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-sm font-semibold text-[var(--text-primary)] truncate"
+                >
+                  {user.username}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--status-danger)] bg-[var(--status-danger-bg)]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  {t("header.logout")}
+                </button>
+              </>
+            ) : (
+              <div className="flex w-full gap-2">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 text-center py-2 text-sm font-semibold border border-[var(--border-strong)] rounded-lg text-[var(--text-primary)]"
+                >
+                  {t("header.login")}
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 text-center py-2 text-sm font-semibold bg-[#121117] text-white dark:bg-[var(--accent-primary)] rounded-lg"
+                >
+                  {t("header.register")}
+                </Link>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Link to="/login" className="px-4 py-2 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-hover)] rounded-lg transition-colors hidden sm:block">
-              {t("header.login")}
-            </Link>
-            <Link to="/register" className="px-4 py-2 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-lg shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all">
-              {t("header.register")}
-            </Link>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </header>
   );
 };

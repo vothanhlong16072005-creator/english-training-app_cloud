@@ -6,6 +6,17 @@ import ClickableSentence from "../components/ClickableSentence";
 import WordDictionaryPopup from "../components/WordDictionaryPopup";
 import DictationBox from "../components/DictationBox";
 import { useTranslation } from "react-i18next";
+import {
+  ArrowLeft,
+  Clock,
+  ExternalLink,
+  SlidersHorizontal,
+  ChevronUp,
+  ChevronDown,
+  Play,
+  Volume2,
+  MousePointerClick,
+} from "lucide-react";
 
 export default function LessonDetail() {
   const { id } = useParams();
@@ -29,7 +40,7 @@ export default function LessonDetail() {
   const activeSentenceRef = useRef(null);
   const lastStoppedId = useRef(null);
 
-  // State Tra Từ Điển
+  // Dictionary popup state
   const [activeWord, setActiveWord] = useState("");
   const [popupPosition, setPopupPosition] = useState(null);
 
@@ -38,7 +49,7 @@ export default function LessonDetail() {
     setPopupPosition({ top: event.clientY, left: event.clientX });
   }, []);
 
-  // --- LOAD YOUTUBE API ---
+  // Load YouTube IFrame API
   useEffect(() => {
     if (!window.YT) {
       const tag = document.createElement("script");
@@ -47,7 +58,7 @@ export default function LessonDetail() {
     }
   }, []);
 
-  // --- FETCH BÀI HỌC & CÂU ---
+  // Fetch lesson & sentences
   useEffect(() => {
     api.get(`/api/lessons/${id}`)
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
@@ -57,11 +68,11 @@ export default function LessonDetail() {
         const vid = data.youtubeUrl?.split("v=")[1]?.split("&")[0] || data.videoId;
         setVideoId(vid);
 
-        // Tự động lưu tiến độ vào danh sách "Bài đang học"
+        // Save in-progress lesson state
         try {
           const key = "in_progress_lessons";
           const list = JSON.parse(localStorage.getItem(key) || "[]");
-          const existing = list.find(item => String(item.id) === String(id));
+          const existing = list.find((item) => String(item.id) === String(id));
           const updated = [
             {
               id: Number(id),
@@ -70,7 +81,7 @@ export default function LessonDetail() {
               lastStudiedAt: new Date().toISOString(),
               completed: existing?.completed || false,
             },
-            ...list.filter(item => String(item.id) !== String(id))
+            ...list.filter((item) => String(item.id) !== String(id)),
           ].slice(0, 15);
           localStorage.setItem(key, JSON.stringify(updated));
         } catch {
@@ -85,7 +96,7 @@ export default function LessonDetail() {
       .catch(console.error);
   }, [id]);
 
-  // --- KHỞI TẠO YOUTUBE PLAYER ---
+  // Initialize YouTube Player
   useEffect(() => {
     if (!videoId) return;
     const initPlayer = () => {
@@ -96,17 +107,17 @@ export default function LessonDetail() {
           onReady: (event) => {
             setDuration(event.target.getDuration());
             intervalRef.current = setInterval(() => {
-              if (playerRef.current?.getCurrentTime)
+              if (playerRef.current?.getCurrentTime) {
                 setCurrentTime(playerRef.current.getCurrentTime());
+              }
             }, 200);
           },
           onStateChange: (event) => {
-            // Khi xem hết video → Đánh dấu đã hoàn thành clip
             if (window.YT && event.data === window.YT.PlayerState.ENDED) {
               try {
                 const key = "in_progress_lessons";
                 const list = JSON.parse(localStorage.getItem(key) || "[]");
-                const updated = list.map(item =>
+                const updated = list.map((item) =>
                   String(item.id) === String(id) ? { ...item, completed: true } : item
                 );
                 localStorage.setItem(key, JSON.stringify(updated));
@@ -126,7 +137,7 @@ export default function LessonDetail() {
     };
   }, [videoId, id]);
 
-  // --- HIGHLIGHT CÂU ĐANG PHÁT ---
+  // Highlight active sentence
   useEffect(() => {
     if (!sentences.length || isLooping || !playerRef.current) return;
     const currentSentence = sentences.find((s) => s.id === activeSentenceId);
@@ -147,16 +158,15 @@ export default function LessonDetail() {
     }
   }, [currentTime, sentences, isLooping, activeSentenceId, autoLoopSentence, autoStop]);
 
-  // --- LẶP ĐOẠN A-B ---
   useEffect(() => {
     if (isLooping && activeSentenceId) {
       const active = sentences.find((s) => s.id === activeSentenceId);
-      if (active && currentTime >= active.endTime)
+      if (active && currentTime >= active.endTime) {
         playerRef.current.seekTo(active.startTime, true);
+      }
     }
   }, [currentTime, isLooping, activeSentenceId, sentences]);
 
-  // --- TỰ CUỘN ---
   useEffect(() => {
     activeSentenceRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [activeSentenceId]);
@@ -171,84 +181,110 @@ export default function LessonDetail() {
     setActiveSentenceId(sentence.id);
   }, []);
 
-  const formatTime = (t) => {
-    if (!t || isNaN(t)) return "0:00";
-    const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  const formatTime = (timeSec) => {
+    if (!timeSec || isNaN(timeSec)) return "0:00";
+    const m = Math.floor(timeSec / 60);
+    const s = Math.floor(timeSec % 60);
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
   return (
-    <div className="min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)] py-6 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-      <div className="max-w-screen-2xl mx-auto">
+    <div className="min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)] py-6 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Top Bar: Back + Title + Meta */}
+        <div className="mb-6 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="self-start inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1.5 px-3 rounded-lg bg-[var(--surface-bg)] border border-[var(--border-color)] hover:border-[var(--border-strong)]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t("lesson.back")}</span>
+          </button>
 
-        {/* NÚT QUAY LẠI */}
-        <button
-          onClick={() => navigate("/")}
-          className="mb-6 inline-flex items-center gap-1.5 bg-[var(--surface-bg)] text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg px-4 py-2 text-sm font-semibold hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          {t("lesson.back")}
-        </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              {lessonTitle || t("lesson.loading")}
+            </h1>
 
-        {/* LAYOUT CHÍNH: 2 CỘT */}
-        <div className="grid grid-cols-1 lg:grid-cols-13 gap-8">
-
-          {/* ===== CỘT TRÁI ===== */}
-          <div className="lg:col-span-8 flex flex-col">
-            <h1 className="text-2xl font-bold mb-1">{lessonTitle || t("lesson.loading")}</h1>
-
-            <div className="flex items-center text-sm text-[var(--text-secondary)] mb-4 gap-4 flex-wrap">
-              <span className="flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+            <div className="flex items-center gap-4 text-xs sm:text-sm text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 font-mono-ipa font-medium">
+                <Clock className="w-4 h-4 text-[var(--text-muted)]" />
                 {formatTime(currentTime)} / {formatTime(duration)}
               </span>
-              <span className="flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                </svg>
-                <a href={youtubePlayer} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                  {t("lesson.watchOnYT")}
-                </a>
-              </span>
-            </div>
 
-            {/* Video 16:9 */}
-            <div className="relative w-full rounded-xl overflow-hidden shadow-lg bg-black aspect-video">
+              {youtubePlayer && (
+                <a
+                  href={youtubePlayer}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-primary)] hover:underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{t("lesson.watchOnYT")}</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Main 2-Column Studio Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT COLUMN (7/12): Video + Active Sentence + AI Recorder */}
+          <div className="lg:col-span-7 flex flex-col gap-5">
+            {/* 16:9 YouTube Player */}
+            <div className="relative w-full rounded-2xl overflow-hidden bg-black aspect-video border border-[var(--border-color)] shadow-sm">
               <div id="yt-player" className="absolute inset-0 w-full h-full" />
             </div>
 
-            {/* VIETSUB BOX */}
-            <div className="mt-5 min-h-[100px] bg-[var(--surface-bg)] border-2 border-dashed border-[var(--border-color)] rounded-xl p-4 shadow-sm flex flex-col items-center justify-center text-center transition-colors duration-300">
+            {/* Active Sentence Focus Card */}
+            <div className="editorial-card rounded-2xl p-6">
               {activeSentenceData ? (
-                <>
-                  <p className="text-xl font-bold mb-1.5">
-                    <ClickableSentence text={activeSentenceData.content} onWordClick={handleWordClick} />
-                  </p>
-                  {showTranslation && (
-                    <p className="text-base text-[var(--text-muted)] mb-1">{activeSentenceData.ipa}</p>
-                  )}
-                  {showTranslation && (
-                    <p className="text-base text-blue-500 font-medium">{activeSentenceData.translation}</p>
-                  )}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <MousePointerClick className="w-3.5 h-3.5" />
+                      {t("lesson.clickWordHint")}
+                    </span>
+                    <span className="font-mono-ipa">
+                      {formatTime(activeSentenceData.startTime)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-center py-2">
+                    <p className="text-xl sm:text-2xl font-bold leading-snug text-[var(--text-primary)]">
+                      <ClickableSentence text={activeSentenceData.content} onWordClick={handleWordClick} />
+                    </p>
+                    {showTranslation && activeSentenceData.ipa && (
+                      <p className="font-mono-ipa text-sm sm:text-base text-[var(--status-warning)] font-medium">
+                        {activeSentenceData.ipa}
+                      </p>
+                    )}
+                    {showTranslation && activeSentenceData.translation && (
+                      <p className="text-sm sm:text-base text-[var(--text-secondary)] font-medium">
+                        {activeSentenceData.translation}
+                      </p>
+                    )}
+                  </div>
 
                   {activeTab === "shadowing" && (
-                    <div className="w-full pt-5 border-t border-[var(--border-color)] mt-4">
+                    <div className="pt-5 border-t border-[var(--border-color)]">
                       <Recorder sentenceId={activeSentenceData.id} />
                     </div>
                   )}
-                </>
+                </div>
               ) : (
-                <p className="text-[var(--text-muted)] italic">{t("lesson.waitingSub")}</p>
+                <div className="py-8 text-center text-sm text-[var(--text-muted)]">
+                  {t("lesson.waitingSub")}
+                </div>
               )}
             </div>
           </div>
 
-          {/* ===== CỘT PHẢI ===== */}
-          <div className="lg:col-span-5 flex flex-col h-[calc(100vh-150px)]">
-
-            {/* TAB BAR */}
-            <div className="flex bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-lg p-1 gap-1 mb-3">
+          {/* RIGHT COLUMN (5/12): Mode Tabs + Settings + Transcript List */}
+          <div className="lg:col-span-5 flex flex-col lg:h-[calc(100vh-140px)] lg:sticky lg:top-20">
+            {/* Segmented Mode Tabs */}
+            <div className="flex bg-[var(--surface-bg-muted)] border border-[var(--border-color)] rounded-xl p-1 gap-1 mb-3">
               {[
                 { key: "shadowing", label: "Shadowing" },
                 { key: "dictation", label: "Dictation" },
@@ -256,83 +292,100 @@ export default function LessonDetail() {
               ].map(({ key, label }) => (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all
-                    ${activeTab === key
-                      ? "bg-blue-500 text-white shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-                    }`}
+                  className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-colors ${
+                    activeTab === key
+                      ? "bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
 
-            {/* SETTINGS */}
-            <div className="bg-[var(--surface-bg)] border border-[var(--border-color)] rounded-xl p-3.5 mb-3 transition-colors duration-300">
-              <div
-                className="flex items-center gap-1.5 text-blue-500 font-semibold text-sm cursor-pointer select-none hover:text-blue-600"
+            {/* Collapsible Settings Card */}
+            <div className="editorial-card rounded-xl p-3.5 mb-3">
+              <button
+                type="button"
+                className="w-full flex items-center justify-between text-xs sm:text-sm font-semibold text-[var(--text-primary)]"
                 onClick={() => setShowSettings(!showSettings)}
+                aria-expanded={showSettings}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                {t("lesson.settings")} ({showSettings ? t("lesson.hide") : t("lesson.show")})
-              </div>
+                <span className="inline-flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-[var(--accent-primary)]" />
+                  {t("lesson.settings")}
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                  {showSettings ? t("lesson.hide") : t("lesson.show")}
+                  {showSettings ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
+              </button>
 
               {showSettings && (
-                <div className="grid grid-cols-2 gap-3 mt-3 text-sm text-[var(--text-primary)]">
-                  <label className="flex justify-between items-center cursor-pointer">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-3 border-t border-[var(--border-color)] text-xs sm:text-sm text-[var(--text-secondary)]">
+                  <label className="flex justify-between items-center gap-2 cursor-pointer">
                     <span>{t("lesson.autoStop")}</span>
                     <input
                       type="checkbox"
                       checked={autoStop}
                       onChange={() => setAutoStop(!autoStop)}
-                      className="w-4 h-4 accent-blue-500 rounded cursor-pointer"
+                      className="w-4 h-4 accent-[var(--accent-primary)] rounded cursor-pointer"
                     />
                   </label>
-                  <label className="flex justify-between items-center cursor-pointer">
+                  <label className="flex justify-between items-center gap-2 cursor-pointer">
                     <span>{t("lesson.autoLoop")}</span>
                     <input
                       type="checkbox"
                       checked={autoLoopSentence}
                       onChange={() => setAutoLoopSentence(!autoLoopSentence)}
-                      className="w-4 h-4 accent-blue-500 rounded cursor-pointer"
+                      className="w-4 h-4 accent-[var(--accent-primary)] rounded cursor-pointer"
                     />
                   </label>
-                  <label className="col-span-2 flex justify-between items-center pt-2 border-t border-[var(--border-color)] cursor-pointer">
+                  <div className="sm:col-span-2 flex justify-between items-center pt-2 border-t border-[var(--border-color)]">
                     <span>{t("lesson.showTranslation")}</span>
-                    <div
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showTranslation}
+                      aria-label={t("lesson.showTranslation")}
                       onClick={() => setShowTranslation(!showTranslation)}
-                      className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors duration-300 cursor-pointer ${showTranslation ? "bg-blue-500" : "bg-[var(--border-color)]"}`}
+                      className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
+                        showTranslation ? "bg-[var(--accent-primary)]" : "bg-[var(--border-strong)]"
+                      }`}
                     >
-                      <div className={`bg-white w-4 h-4 rounded-full shadow transition-transform duration-300 ${showTranslation ? "translate-x-5" : "translate-x-0"}`} />
-                    </div>
-                  </label>
+                      <span
+                        className={`bg-white w-4 h-4 rounded-full shadow-xs transition-transform ${
+                          showTranslation ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* DANH SÁCH CÂU */}
-            <div className="flex-1 overflow-y-auto pr-1 space-y-2.5">
+            {/* Sentences Scroll Stream */}
+            <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 max-h-[600px] lg:max-h-none">
               {sentences.length === 0 ? (
-                <div className="text-center text-[var(--text-muted)] py-10">{t("lesson.loadingData")}</div>
+                <div className="editorial-card rounded-xl p-8 text-center text-sm text-[var(--text-muted)]">
+                  {t("lesson.loadingData")}
+                </div>
               ) : (
                 sentences.map((sentence, index) => {
                   const isActive = sentence.id === activeSentenceId;
 
-                  // ── Tab DICTATION ──
                   if (activeTab === "dictation") {
                     return (
                       <div
                         key={sentence.id}
                         ref={isActive ? activeSentenceRef : null}
-                        className={`p-4 rounded-xl border transition-all
-                          ${isActive
-                            ? "bg-[var(--page-bg-soft)] border-blue-400 shadow-sm"
-                            : "bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-blue-300"
-                          }`}
+                        className={`p-4 rounded-xl border transition-colors ${
+                          isActive
+                            ? "bg-[var(--surface-bg)] border-[var(--accent-primary)]"
+                            : "bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-[var(--border-strong)]"
+                        }`}
                       >
                         <DictationBox
                           sentence={{ ...sentence, orderIndex: index }}
@@ -343,35 +396,54 @@ export default function LessonDetail() {
                     );
                   }
 
-                  // ── Tab SHADOWING / TELEPROMPTER ──
                   return (
                     <div
                       key={sentence.id}
                       ref={isActive ? activeSentenceRef : null}
                       onClick={() => handleSentenceClick(sentence)}
-                      className={`p-4 rounded-xl border cursor-pointer transition-all
-                        ${isActive
-                          ? "bg-[var(--page-bg-soft)] border-blue-400 shadow-sm"
-                          : "bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-blue-300 hover:shadow-sm"
-                        }`}
+                      className={`p-4 rounded-xl border cursor-pointer transition-colors ${
+                        isActive
+                          ? "bg-[var(--surface-bg)] border-[var(--accent-primary)] border-l-4"
+                          : "bg-[var(--surface-bg)] border-[var(--border-color)] hover:border-[var(--border-strong)]"
+                      }`}
                     >
-                      <p className={`font-medium mb-1 ${isActive ? "text-[var(--text-primary)]" : "text-[var(--text-primary)]"}`}>
+                      <p className="text-sm sm:text-base font-semibold text-[var(--text-primary)] mb-1.5 leading-snug">
                         <ClickableSentence text={sentence.content} onWordClick={handleWordClick} />
                       </p>
+
                       {showTranslation && (
-                        <p className="text-sm text-[var(--text-muted)] mb-3">
-                          {sentence.ipa}<br />{sentence.translation}
-                        </p>
+                        <div className="space-y-0.5 mb-3">
+                          {sentence.ipa && (
+                            <p className="font-mono-ipa text-xs text-[var(--status-warning)]">
+                              {sentence.ipa}
+                            </p>
+                          )}
+                          {sentence.translation && (
+                            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                              {sentence.translation}
+                            </p>
+                          )}
+                        </div>
                       )}
+
                       <div className="flex items-center justify-between">
                         <button
-                          className="bg-sky-400 hover:bg-sky-500 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors"
-                          onClick={(e) => { e.stopPropagation(); handleSentenceClick(sentence); }}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSentenceClick(sentence);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-bg-muted)] hover:bg-[var(--surface-hover)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                         >
-                          {t("lesson.listen")}
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>{t("lesson.listen")}</span>
                         </button>
+
                         {isActive && (
-                          <span className="text-xs text-blue-500 font-semibold">{t("lesson.playing")}</span>
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent-primary)]">
+                            <Volume2 className="w-3.5 h-3.5" />
+                            <span>{t("lesson.playing")}</span>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -379,12 +451,11 @@ export default function LessonDetail() {
                 })
               )}
             </div>
-
           </div>
         </div>
       </div>
 
-      {/* POPUP TỪ ĐIỂN */}
+      {/* Dictionary Popup */}
       {activeWord && popupPosition && (
         <WordDictionaryPopup
           word={activeWord}

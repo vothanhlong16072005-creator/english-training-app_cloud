@@ -1,12 +1,27 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../auth/apiClient";
 import { useTranslation } from "react-i18next";
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Mic,
+  Play,
+  RefreshCw,
+  Search,
+  Sparkles,
+  BookOpen,
+} from "lucide-react";
 
 export default function LessonList() {
   const [lessons, setLessons] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterMode, setFilterMode] = useState("all"); // all | inProgress | completed
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -16,10 +31,37 @@ export default function LessonList() {
         if (!res.ok) throw new Error(t("lessonList.errorLoad"));
         return res.json();
       })
-      .then((data) => setLessons(data))
+      .then((data) => setLessons(Array.isArray(data) ? data : []))
       .catch((err) => setError(err.message))
       .finally(() => setIsLoading(false));
   }, [t]);
+
+  const progressMap = useMemo(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem("in_progress_lessons") || "[]");
+      const map = new Map();
+      list.forEach((item) => map.set(String(item.id), item));
+      return map;
+    } catch {
+      return new Map();
+    }
+  }, []);
+
+  const filteredLessons = useMemo(() => {
+    return lessons.filter((lesson) => {
+      const matchesSearch =
+        !searchQuery.trim() ||
+        lesson.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        lesson.description?.toLowerCase().includes(searchQuery.toLowerCase());
+
+      if (!matchesSearch) return false;
+
+      const prog = progressMap.get(String(lesson.id));
+      if (filterMode === "inProgress") return prog && !prog.completed;
+      if (filterMode === "completed") return prog && prog.completed;
+      return true;
+    });
+  }, [lessons, searchQuery, filterMode, progressMap]);
 
   const getYouTubeId = (lesson) => {
     if (lesson.videoId) return lesson.videoId;
@@ -29,94 +71,396 @@ export default function LessonList() {
     return match && match[2].length === 11 ? match[2] : null;
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border-4 border-indigo-500/30 border-t-indigo-500 animate-spin"></div>
-          <p className="text-[var(--text-muted)] font-medium animate-pulse">{t("lessonList.loading")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="glass-panel px-8 py-6 rounded-2xl text-center max-w-md">
-          <div className="text-rose-500 text-5xl mb-4">⚠️</div>
-          <p className="text-[var(--text-primary)] font-bold mb-2">{error}</p>
-          <button onClick={() => window.location.reload()} className="mt-4 px-6 py-2 bg-[var(--surface-hover)] rounded-xl text-sm font-semibold hover:bg-[var(--border-color)]">
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const scrollToCatalog = () => {
+    const el = document.getElementById("lesson-catalog");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12 md:py-20 animate-fade-in">
-      <header className="text-center mb-16 relative">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-indigo-500/20 blur-[60px] rounded-full pointer-events-none"></div>
-        <h1 className="text-4xl md:text-5xl font-black mb-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-transparent bg-clip-text inline-block relative z-10 tracking-tight">
-          English AI Training
-        </h1>
-        <p className="text-[var(--text-secondary)] text-lg md:text-xl font-medium max-w-2xl mx-auto">
-          {t("lessonList.subtitle")}
-        </p>
-      </header>
+    <div className="min-h-screen">
+      {/* =====================================================================
+          1. PREPLY-INSPIRED EDITORIAL CORAL-PINK HERO BANNER
+         ===================================================================== */}
+      <section className="w-full bg-[var(--banner-surface)] text-[var(--banner-text)] border-b border-[var(--banner-border)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left: Framed Eyebrow, Bold Editorial Headline, Single Solid CTA */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border-[1.5px] border-[var(--banner-border)] text-xs sm:text-sm font-bold tracking-tight">
+                <ArrowRightLeft className="w-3.5 h-3.5" strokeWidth={2.2} />
+                <span>{t("hero.eyebrow")}</span>
+              </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {lessons.map((lesson) => {
-          const vId = getYouTubeId(lesson);
-          const thumbUrl = `https://img.youtube.com/vi/${vId}/maxresdefault.jpg`;
+              <h1
+                className="font-extrabold tracking-tight text-[var(--banner-text)]"
+                style={{
+                  fontSize: "clamp(2rem, 3.8vw + 0.4rem, 3.25rem)",
+                  lineHeight: 1.1,
+                }}
+              >
+                {t("hero.headline")}
+              </h1>
 
-          return (
-            <div
-              key={lesson.id}
-              onClick={() => navigate(`/lesson/${lesson.id}`)}
-              className="group glass-panel rounded-3xl overflow-hidden cursor-pointer hover:-translate-y-2 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 flex flex-col h-full relative"
-            >
-              {/* Thẻ Hover Glow */}
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10"></div>
+              <p className="text-base sm:text-lg font-medium text-[var(--banner-text-muted)] max-w-xl leading-relaxed">
+                {t("hero.subheadline")}
+              </p>
 
-              <div className="relative aspect-video overflow-hidden bg-black">
-                <img 
-                  src={thumbUrl} 
-                  alt={lesson.title} 
-                  className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                  onError={(e) => { e.target.src = `https://img.youtube.com/vi/${vId}/hqdefault.jpg`; }}
-                />
-                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                  <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center scale-90 group-hover:scale-110 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-xl border border-white/30">
-                    <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[14px] border-l-white border-b-[8px] border-b-transparent ml-1"></div>
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <button
+                  type="button"
+                  onClick={scrollToCatalog}
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[var(--cta-ink)] hover:bg-[var(--cta-ink-hover)] text-[var(--cta-ink-text)] font-bold text-sm sm:text-base shadow-sm active:scale-[0.98]"
+                >
+                  <span>{t("hero.ctaPrimary")}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
+                </button>
+
+                <Link
+                  to="/vocabulary"
+                  className="inline-flex items-center gap-2 px-4 py-3 text-sm font-bold text-[var(--banner-text)] hover:underline underline-offset-4"
+                >
+                  <BookOpen className="w-4 h-4" strokeWidth={2} />
+                  <span>{t("hero.ctaSecondary")}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: Live Product UI Preview Cards (Inspired by Preply Progress Showcase) */}
+            <div className="lg:col-span-6">
+              <div className="relative max-w-lg mx-auto">
+                {/* Main Studio Preview Window */}
+                <div className="rounded-2xl bg-[var(--surface-bg)] text-[var(--text-primary)] border border-[var(--border-strong)] p-5 sm:p-6 shadow-xl">
+                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-color)]">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-bg-muted)] text-xs font-bold text-[var(--text-secondary)]">
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        {t("hero.previewBadge")}
+                      </span>
+                    </div>
+                    <span className="font-mono-ipa text-xs font-semibold text-[var(--text-muted)]">
+                      00:42 / 05:40
+                    </span>
+                  </div>
+
+                  {/* Active Sentence Showcase */}
+                  <div className="py-5 space-y-2.5">
+                    <p className="text-lg sm:text-xl font-bold leading-snug text-[var(--text-primary)]">
+                      "How would you describe her{" "}
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)]">
+                        personality
+                      </span>
+                      ?"
+                    </p>
+                    <p className="font-mono-ipa text-xs sm:text-sm text-[var(--status-warning)] font-medium">
+                      /haʊ wʊd juː dɪˈskraɪb hɜːr ˌpɜːr.sənˈæl.ə.t̬i/
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {[
+                        { w: "How", ok: true },
+                        { w: "would", ok: true },
+                        { w: "you", ok: true },
+                        { w: "describe", ok: false },
+                        { w: "her", ok: true },
+                        { w: "personality", ok: true },
+                      ].map((item, idx) => (
+                        <span
+                          key={idx}
+                          className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${
+                            item.ok
+                              ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border-transparent"
+                              : "bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-transparent"
+                          }`}
+                        >
+                          {item.w}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Embedded Two-Column Analytics Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    {/* Gauge Card */}
+                    <div className="rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)] p-3.5">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] mb-2">
+                        <Mic className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        <span>{t("hero.previewScoreLabel")}</span>
+                      </div>
+                      <div className="flex items-end justify-between">
+                        <span className="font-mono-ipa text-3xl font-extrabold text-[var(--text-primary)]">
+                          {t("hero.previewScoreValue")}
+                        </span>
+                        {/* Clean SVG Semi-circle Gauge */}
+                        <svg className="w-20 h-11" viewBox="0 0 100 55" aria-hidden="true">
+                          <path
+                            d="M 10 50 A 40 40 0 0 1 90 50"
+                            fill="none"
+                            stroke="var(--border-strong)"
+                            strokeWidth="10"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 10 50 A 40 40 0 0 1 82 26"
+                            fill="none"
+                            stroke="#FF85B3"
+                            strokeWidth="10"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Speaking Breakdown Card */}
+                    <div className="rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)] p-3.5 space-y-2.5">
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                        {t("hero.previewSpeakingLabel")}
+                      </p>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span className="text-[var(--text-primary)]">{t("hero.previewClarity")}</span>
+                          <span className="font-mono-ipa text-[var(--text-muted)]">91%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[var(--border-color)] overflow-hidden">
+                          <div className="h-full w-[91%] rounded-full bg-[#FF85B3]" />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span className="text-[var(--text-primary)]">{t("hero.previewPace")}</span>
+                          <span className="font-mono-ipa text-[var(--text-muted)]">84%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[var(--border-color)] overflow-hidden">
+                          <div className="h-full w-[84%] rounded-full bg-[var(--accent-primary)]" />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              <div className="p-6 flex flex-col flex-1 relative z-20">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="px-3 py-1 text-xs font-bold bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 rounded-full border border-indigo-500/20">
-                    Video Lesson
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2 line-clamp-2 group-hover:text-indigo-500 transition-colors">
-                  {lesson.title}
-                </h3>
-                <p className="text-[var(--text-secondary)] text-sm line-clamp-2 mb-4 flex-1">
-                  {lesson.description || "No description provided."}
-                </p>
-                
-                <div className="mt-auto pt-4 border-t border-[var(--border-color)] flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[var(--text-muted)] group-hover:text-indigo-500 transition-colors">
-                    Watch & Practice ➔
-                  </span>
-                </div>
+      {/* =====================================================================
+          2. METRICS PROOF STRIP (Directly below Banner, Preply Style)
+         ===================================================================== */}
+      <section className="w-full bg-[var(--surface-bg)] border-b border-[var(--border-color)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 text-center sm:text-left">
+            <div>
+              <div className="font-mono-ipa text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
+                {lessons.length > 0 ? `${lessons.length}+` : "9+"}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
+                {t("metrics.lessonsCount")}
               </div>
             </div>
-          );
-        })}
-      </div>
+            <div>
+              <div className="font-mono-ipa text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
+                790+
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
+                {t("metrics.sentencesCount")}
+              </div>
+            </div>
+            <div>
+              <div className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)]">
+                {t("metrics.aiEngine")}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
+                {t("metrics.aiDesc")}
+              </div>
+            </div>
+            <div>
+              <div className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)]">
+                {t("metrics.bilingual")}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
+                {t("metrics.bilingualDesc")}
+              </div>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <div className="font-mono-ipa text-2xl sm:text-3xl font-extrabold text-[var(--status-success)]">
+                {t("metrics.uptime")}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[var(--text-secondary)] mt-0.5">
+                {t("metrics.uptimeDesc")}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          3. LESSON CATALOG SECTION
+         ===================================================================== */}
+      <main id="lesson-catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        {/* Header + Search + Filters */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              {t("lessonList.sectionTitle")}
+            </h2>
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-1">
+              {t("lessonList.sectionSubtitle")}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t("lessonList.searchPlaceholder")}
+                className="w-full sm:w-64 pl-9 pr-3 py-2 rounded-lg bg-[var(--surface-bg)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+              />
+            </div>
+
+            {/* Status Filter Pills */}
+            <div className="inline-flex bg-[var(--surface-bg-muted)] p-1 rounded-lg border border-[var(--border-color)]">
+              {[
+                { key: "all", label: t("lessonList.filterAll") },
+                { key: "inProgress", label: t("lessonList.filterInProgress") },
+                { key: "completed", label: t("lessonList.filterCompleted") },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setFilterMode(tab.key)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    filterMode === tab.key
+                      ? "bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Loading State (Skeleton Cards matching real geometry) */}
+        {isLoading && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((idx) => (
+              <div key={idx} className="editorial-card rounded-2xl overflow-hidden">
+                <div className="aspect-video skeleton-shimmer" />
+                <div className="p-5 space-y-3">
+                  <div className="h-4 w-24 rounded skeleton-shimmer" />
+                  <div className="h-6 w-4/5 rounded skeleton-shimmer" />
+                  <div className="h-4 w-full rounded skeleton-shimmer" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Error State */}
+        {!isLoading && error && (
+          <div className="editorial-card rounded-2xl p-8 text-center max-w-md mx-auto my-8">
+            <div className="w-12 h-12 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <p className="text-base font-bold text-[var(--text-primary)] mb-2">{error}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {t("lessonList.retry")}
+            </button>
+          </div>
+        )}
+
+        {/* Empty Filtered State */}
+        {!isLoading && !error && filteredLessons.length === 0 && (
+          <div className="editorial-card rounded-2xl p-10 text-center">
+            <p className="text-sm font-semibold text-[var(--text-secondary)]">
+              {t("lessonList.emptyFiltered")}
+            </p>
+          </div>
+        )}
+
+        {/* Lesson Cards Grid */}
+        {!isLoading && !error && filteredLessons.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredLessons.map((lesson) => {
+              const vId = getYouTubeId(lesson);
+              const thumbUrl = `https://img.youtube.com/vi/${vId}/maxresdefault.jpg`;
+              const prog = progressMap.get(String(lesson.id));
+
+              return (
+                <article
+                  key={lesson.id}
+                  onClick={() => navigate(`/lesson/${lesson.id}`)}
+                  className="group editorial-card editorial-card-interactive rounded-2xl overflow-hidden cursor-pointer flex flex-col h-full"
+                >
+                  {/* Video Thumbnail */}
+                  <div className="relative aspect-video overflow-hidden bg-slate-900">
+                    <img
+                      src={thumbUrl}
+                      alt={lesson.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      onError={(e) => {
+                        e.target.src = `https://img.youtube.com/vi/${vId}/hqdefault.jpg`;
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-full bg-white/95 text-[#121117] flex items-center justify-center shadow-lg opacity-90 group-hover:scale-110 transition-transform">
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      </div>
+                    </div>
+
+                    {/* Progress Badge on Thumbnail */}
+                    {prog && (
+                      <div className="absolute top-3 right-3">
+                        {prog.completed ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#059669] text-white text-xs font-bold shadow-sm">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {t("lessonList.badgeCompleted")}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#121117]/85 text-white text-xs font-bold backdrop-blur-sm">
+                            <Clock className="w-3.5 h-3.5 text-[#FF85B3]" />
+                            {t("lessonList.badgeInProgress")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="p-5 flex flex-col flex-1">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-bold">
+                        {t("lessonList.badgeVideo")}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-[var(--text-primary)] mb-1.5 line-clamp-2 group-hover:text-[var(--accent-primary)] transition-colors">
+                      {lesson.title}
+                    </h3>
+
+                    <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mb-4 flex-1">
+                      {lesson.description || t("lessonList.noDescription")}
+                    </p>
+
+                    <div className="pt-3.5 border-t border-[var(--border-color)] flex items-center justify-between text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
+                      <span>{t("lessonList.watchAction")}</span>
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

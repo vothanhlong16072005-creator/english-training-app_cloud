@@ -2,32 +2,62 @@ import { useState, useRef, useEffect } from "react";
 import { getToken } from "../auth/authUtils";
 import { BASE_URL } from "../auth/apiClient";
 import { useTranslation } from "react-i18next";
+import { Mic, Square, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export default function Recorder({ sentenceId, onResult }) {
   const [recording, setRecording] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [errorMsg, setErrorMsg] = useState("");
   const { t } = useTranslation();
 
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const streamRef = useRef(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    setResult(null);
+    setErrorMsg("");
+  }, [sentenceId]);
 
   useEffect(() => {
     return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
       }
     };
   }, []);
 
+  const getSupportedMimeType = () => {
+    const candidates = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+    ];
+    for (const mime of candidates) {
+      if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(mime)) {
+        return mime;
+      }
+    }
+    return "";
+  };
+
   const startRecording = async () => {
+    if (loading) return;
     try {
       setResult(null);
+      setErrorMsg("");
+      setElapsedSec(0);
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      const recorder = new MediaRecorder(stream);
+      const mimeType = getSupportedMimeType();
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       chunksRef.current = [];
 
       recorder.ondataavailable = (e) => {
@@ -35,16 +65,27 @@ export default function Recorder({ sentenceId, onResult }) {
       };
 
       recorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType });
-        await uploadAudio(blob);
+        if (timerRef.current) clearInterval(timerRef.current);
         stream.getTracks().forEach((track) => track.stop());
+
+        const blobType = recorder.mimeType || mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: blobType });
+        if (!blob || blob.size < 100) {
+          setLoading(false);
+          setErrorMsg(t("recorder.emptyAudio"));
+          return;
+        }
+        await uploadAudio(blob, blobType);
       };
 
       mediaRecorderRef.current = recorder;
       recorder.start();
       setRecording(true);
-    } catch (_err) {
-      alert(t("recorder.micError"));
+      timerRef.current = setInterval(() => {
+        setElapsedSec((prev) => prev + 1);
+      }, 1000);
+    } catch {
+      setErrorMsg(t("recorder.micError"));
     }
   };
 
@@ -56,19 +97,18 @@ export default function Recorder({ sentenceId, onResult }) {
     }
   };
 
-  const uploadAudio = async (blob) => {
+  const uploadAudio = async (blob, blobType) => {
     try {
-      const formData = new FormData();
-      formData.append("audio", blob, "recording.webm");
-      formData.append("sentenceId", sentenceId);
-
-
       const token = getToken();
       if (!token) {
-        throw new Error("Bạn chưa đăng nhập. Vui lòng đăng nhập tài khoản trước khi nộp bài!");
+        throw new Error("Bạn chưa đăng nhập. Vui lòng đăng nhập tài khoản trước khi nộp bài.");
       }
 
-      // Gửi audio và sentenceId lên endpoint đánh giá
+      const ext = blobType.includes("mp4") ? "mp4" : blobType.includes("ogg") ? "ogg" : "webm";
+      const formData = new FormData();
+      formData.append("audio", blob, `recording.${ext}`);
+      formData.append("sentenceId", sentenceId);
+
       const res = await fetch(`${BASE_URL}/api/evaluate`, {
         method: "POST",
         headers: {
@@ -82,16 +122,20 @@ export default function Recorder({ sentenceId, onResult }) {
         try {
           const errData = await res.json();
           serverMsg = errData.error || errData.message || "";
-        } catch { /* ignore non-json errors */ }
+        } catch {
+          /* ignore non-json */
+        }
 
         if (res.status === 401) {
-          throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất và đăng nhập lại!");
+          throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.");
         }
         if (res.status === 403) {
-          throw new Error(`Truy cập bị từ chối (403). ${serverMsg || "Vui lòng đăng xuất và đăng nhập lại để cập nhật phiên làm việc!"}`);
+          throw new Error(
+            serverMsg || "Truy cập bị từ chối (403). Vui lòng đăng xuất và đăng nhập lại."
+          );
         }
-        if (res.status === 500) {
-          throw new Error(serverMsg || "Dịch vụ AI đang khởi động lại (Cold Start) trên đám mây. Vui lòng thử lại sau 30 giây!");
+        if (res.status === 500 || res.status === 502) {
+          throw new Error(serverMsg || t("recorder.serverError"));
         }
         throw new Error(serverMsg || t("recorder.serverError"));
       }
@@ -100,81 +144,129 @@ export default function Recorder({ sentenceId, onResult }) {
       setResult(data);
       onResult?.(data);
     } catch (err) {
-      alert(t("recorder.uploadError") + err.message);
+      setErrorMsg(t("recorder.uploadError") + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="w-full mt-4 flex flex-col items-center animate-fade-in">
+  const formatTimer = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  };
 
-      {/* NÚT THU ÂM HẮC ÁM */}
+  return (
+    <div className="w-full flex flex-col items-center">
+      {/* Studio Record Action */}
       <button
+        type="button"
+        disabled={loading}
         onClick={recording ? stopRecording : startRecording}
-        className={`relative flex items-center justify-center px-6 py-3 font-bold text-white rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95
-          ${recording
-            ? "bg-red-500 hover:bg-red-600 animate-pulse ring-4 ring-red-200"
-            : "bg-blue-600 hover:bg-blue-700 ring-4 ring-blue-100"}`}
+        className={`inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed ${
+          recording
+            ? "bg-[var(--status-danger)] text-white shadow-sm"
+            : "bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white shadow-sm"
+        }`}
       >
         {recording ? (
           <>
-            <span className="w-3 h-3 bg-white rounded-full mr-2 animate-bounce"></span>
-            {t("recorder.recording")}
+            <Square className="w-4 h-4 fill-current" />
+            <span>{t("recorder.recording")}</span>
+            <span className="font-mono-ipa text-xs px-2 py-0.5 rounded bg-black/20">
+              {formatTimer(elapsedSec)}
+            </span>
           </>
         ) : (
-          t("recorder.start")
+          <>
+            <Mic className="w-4 h-4" />
+            <span>{t("recorder.start")}</span>
+          </>
         )}
       </button>
 
-      {/* HIỆU ỨNG TẢI TRẬN PHÁP */}
+      {/* Inline Loading */}
       {loading && (
-        <div className="mt-4 text-blue-500 font-medium flex items-center">
-          <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-          {t("recorder.aiLoading")}
+        <div className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-[var(--accent-primary)]">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>{t("recorder.aiLoading")}</span>
         </div>
       )}
 
-      {/* BẢNG PHONG THẦN (KẾT QUẢ) */}
-      {result && (
-        <div className="mt-6 w-full max-w-2xl bg-white border border-gray-200 rounded-xl p-6 shadow-md">
+      {/* Inline Error Banner (no jarring browser alert) */}
+      {errorMsg && (
+        <div className="mt-4 w-full max-w-xl rounded-xl p-3.5 bg-[var(--status-danger-bg)] border border-[var(--status-danger)]/25 text-[var(--status-danger)] text-xs sm:text-sm font-medium flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
-          {/* Điểm số */}
-          <div className="flex flex-col items-center mb-6">
-            <div className={`text-4xl font-black ${result.score >= 80 ? 'text-green-500' : 'text-red-500'}`}>
+      {/* Evaluation Result Card */}
+      {result && (
+        <div className="mt-5 w-full rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)] p-5 space-y-4">
+          {/* Score Header */}
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
+            <div className="flex items-center gap-2">
+              {result.score >= 80 ? (
+                <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" />
+              ) : (
+                <AlertTriangle className="w-5 h-5 text-[var(--status-warning)]" />
+              )}
+              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                {result.score >= 80 ? t("recorder.excellent") : t("recorder.needPractice")}
+              </span>
+            </div>
+
+            <div
+              className={`font-mono-ipa text-2xl font-extrabold ${
+                result.score >= 80
+                  ? "text-[var(--status-success)]"
+                  : result.score >= 60
+                    ? "text-[var(--status-warning)]"
+                    : "text-[var(--status-danger)]"
+              }`}
+            >
               {result.score}/100
             </div>
-            <p className="text-gray-500 text-sm mt-1 uppercase tracking-wider font-semibold">
-              {result.score >= 80 ? t("recorder.excellent") : t("recorder.needPractice")}
+          </div>
+
+          {/* Word-by-word Analysis */}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+              {t("recorder.detailLabel")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {result.mistakes?.word_analysis?.map((item, index) => (
+                <span
+                  key={index}
+                  className={`px-2.5 py-1 rounded-lg text-sm font-bold ${
+                    item.status === "correct"
+                      ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                      : "bg-[var(--status-danger-bg)] text-[var(--status-danger)] underline decoration-2 underline-offset-4"
+                  }`}
+                >
+                  {item.word}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Recognized Transcript */}
+          <div className="rounded-lg bg-[var(--surface-bg)] border border-[var(--border-color)] px-3.5 py-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              {t("recorder.userSaid")}
+            </p>
+            <p className="text-sm text-[var(--text-primary)] italic">
+              "{result.transcript || t("recorder.noAudio")}"
             </p>
           </div>
 
-          <hr className="border-gray-100 mb-6" />
-
-          {/* HIỂN THỊ CÂU ĐƯỢC TÔ MÀU (HUYỄN SẮC KHÁM PHÁ) */}
-          <div className="mb-4 text-center">
-            <p className="text-sm text-gray-400 font-semibold mb-2 uppercase">{t("recorder.detailLabel")}</p>
-            <div className="text-2xl font-bold leading-relaxed flex flex-wrap gap-2 justify-center">
-              {result.mistakes?.word_analysis?.map((item, index) => {
-                let colorClass = "";
-                if (item.status === "correct") colorClass = "text-green-600";
-                else if (item.status === "wrong") colorClass = "text-red-500 underline decoration-red-300 decoration-2";
-
-                return (
-                  <span key={index} className={`${colorClass} transition-colors duration-300`}>
-                    {item.word}
-                  </span>
-                );
-              })}
+          {/* Audio Playback if returned by Cloudinary Voice Journal */}
+          {result.audioUrl && (
+            <div className="pt-1">
+              <audio controls src={result.audioUrl} className="w-full h-9" />
             </div>
-          </div>
-
-          {/* Dịch lại những gì User thực sự nói ra */}
-          <div className="mt-6 bg-gray-50 rounded-lg p-4 text-center">
-            <p className="text-xs text-gray-500 font-semibold mb-1 uppercase">{t("recorder.userSaid")}</p>
-            <p className="text-gray-800 italic">"{result.transcript || t("recorder.noAudio")}"</p>
-          </div>
-
+          )}
         </div>
       )}
     </div>

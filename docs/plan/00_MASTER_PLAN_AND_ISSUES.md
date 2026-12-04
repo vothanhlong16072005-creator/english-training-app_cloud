@@ -1,0 +1,79 @@
+# Kế Hoạch Tổng Thể, Vấn Đề Tồn Đọng & Yêu Cầu Người Dùng
+
+> **Dự án:** English Training App — Điện toán đám mây (IS2023 - Nhóm 10 - VKU)  
+> **Repository:** `english_training_app` (nhánh `main`)  
+> **Trạng thái tài liệu:** Master Plan dùng để các Agent phối hợp triển khai tuần tự từng giai đoạn, không nhảy cóc, không sửa chắp vá.
+
+---
+
+## 1. Các Yêu Cầu Cốt Lõi Của Chủ Dự Án (User Requirements)
+
+1. **Sửa triệt để tính năng Thu âm & Chấm điểm Phát âm AI (`/api/evaluate`)**:
+   - Đảm bảo thu âm từ trình duyệt, gửi lên Backend Java -> sang AI Engine (`english-ai`) -> lưu DB -> trả về điểm số & phân tích từng từ đúng/sai mượt mà trên Production (`https://english-frontend-1gwz.onrender.com`).
+   - Dữ liệu luyện tập phải được ghi nhận và hiển thị đầy đủ trên Account Dashboard / History.
+2. **Nâng cấp vai trò của Cloudinary CDN (không chỉ để lưu Avatar)**:
+   - Hiện tại Cloudinary chỉ có duy nhất chức năng upload avatar (`CloudinaryService.uploadAvatar`), tần suất dùng cực thấp nên chưa chứng minh được giá trị hiệu quả trong kiến trúc Cloud.
+   - Cần bổ sung tính năng mới khai thác trọn vẹn năng lực lưu trữ & phân phối đa phương tiện của Cloudinary (ưu tiên **Cloud Voice Journal — lưu & phát lại audio thu âm chấm điểm**, tùy chọn thêm ảnh minh họa flashcard từ vựng cá nhân).
+3. **Đảm bảo giao diện chuẩn Enterprise PaaS & Song ngữ**:
+   - Không dùng emoji "AI slop", giữ phong cách thiết kế SaaS/PaaS chuyên nghiệp, hỗ trợ đầy đủ chuyển ngữ Anh/Việt (`VN/EN` trên Navbar), logo click về trang chủ, theo dõi tiến độ bài học đang học/đã học.
+4. **Hoàn thiện CI/CD GitHub Actions & Hạ tầng Render 100% thực chất**:
+   - Chứng minh được Pipeline CI/CD của GitHub Actions thực sự chạy kiểm thử và kích hoạt Deploy Hook lên Render (có log minh họa đưa vào báo cáo).
+   - Chống ngủ đông đồng bộ cho cả Frontend, Backend và AI Engine.
+5. **Báo cáo & Tài liệu chuẩn cấu trúc 3 Chương**:
+   - **Chap 1:** Giới thiệu môn học, giới thiệu về Cloud, các công cụ sử dụng.
+   - **Chap 2:** Công cụ chi tiết, các cấu hình, mô hình kiến trúc, quá trình building - design - implement - deploy.
+   - **Chap 3:** Demo toàn bộ các dịch vụ Cloud đã triển khai (Render Blueprint, 4 services, DB, Cloudinary, CI/CD GitHub Actions) + Demo tính năng của App (kèm hướng dẫn vị trí chụp ảnh & giải thích từng ảnh) + So sánh các dịch vụ Cloud khác.
+
+---
+
+## 2. Danh Sách Các Vấn Đề Tồn Đọng Đã Kiểm Chứng (Current Gaps)
+
+| ID | Mức độ | Vấn đề thực tế đã kiểm chứng | Vị trí / Bằng chứng |
+| :--- | :---: | :--- | :--- |
+| **GAP-01** | ✅ Đã xử lý | **Working tree cục bộ bị lỗi cú pháp ở `Recorder.jsx`**: Đã khôi phục & tái thiết kế hoàn chỉnh cùng toàn bộ Studio UI; `npm run lint` pass 0 errors, 0 warnings. | `frontend-client/src/pages/Recorder.jsx` |
+| **GAP-02** | 🔴 Cao | **Nghi vấn lỗi runtime của luồng Thu âm AI (`/api/evaluate`)**: Chưa có lần test End-to-End xác nhận thành công trên Production sau commit `e43c316`. Cần kiểm tra thực nghiệm 3 điểm nghẽn: (a) `Evaluation.mistakes` khai báo `@Column(columnDefinition = "jsonb")` nhưng thiếu `@JdbcTypeCode(SqlTypes.JSON)` cho Spring Boot 4 / Hibernate 7; (b) `WhisperModel("base")` có thể chạm ngưỡng RAM 512MB hoặc bị timeout khi wake-up; (c) `Evaluation` serialize Lazy Proxy (`User` chứa `password`, `Sentence`). | `backend-core/.../model/Evaluation.java`, `EvaluationController.java`, `AppConfig.java`, `ai-engine/main.py` |
+| **GAP-03** | 🔴 Cao | **Hardcode `localhost:8000` khi tạo bài học mới**: `LessonService.createLesson()` gọi `"http://localhost:8000/transcript/" + videoId` thay vì dùng biến môi trường `AI_SERVICE_URL` (`english-ai:8000`). | `backend-core/.../service/LessonService.java#L56` |
+| **GAP-04** | 🟠 Trung bình | **Cloudinary mới chỉ dùng cho Avatar**: Mới có `uploadAvatar()`, chưa lưu/stream audio thu âm chấm điểm hay media học tập nào khác. | `backend-core/.../service/CloudinaryService.java` |
+| **GAP-05** | 🟠 Trung bình | **GitHub Actions Secrets chưa được thiết lập**: `gh secret list` trống. Trong log `deploy.yml`, job `deploy-render` bỏ qua 3 bước curl Render Deploy Hook nhưng vẫn in thông báo thành công giả. Trong `keep_alive.yml`, bước ping `english-ai` bị bỏ qua vì thiếu `RENDER_AI_URL`. | `.github/workflows/deploy.yml`, `.github/workflows/keep_alive.yml` |
+| **GAP-06** | 🟡 Thấp | **Unit/Integration test cũ không còn khớp**: `ReviewerDbVerificationTest.java` vẫn check `res.cloudinary.com/dqqbvzmrr/` và cứng `assertEquals(6, userCount)`. CI phải chạy `-DskipTests`. | `backend-core/.../test/.../ReviewerDbVerificationTest.java` |
+| **GAP-07** | 🟡 Thấp | **Tài liệu & `README.md` chưa đồng bộ**: Vẫn ghi cloud name cũ `dqqbvzmrr` (thực tế `render.yaml` là `dstpzjcom`), link ở `HUONG_DAN_BAN_GIAO_NHOM_10.md` dòng 20 sai đường dẫn, thiếu tài liệu tính năng mới (Personal Vocab Deck, EN/VI, Voice Journal), và báo cáo đang chia 5 chương thay vì 3 chương. | `README.md`, `docs/*.md`, `.env.example` |
+
+---
+
+## 3. Lộ Trình Triển Khai Ưu Tiên (Execution Roadmap)
+
+> [!IMPORTANT]
+> **Nguyên tắc cho các Agent triển khai:** Làm xong giai đoạn nào phải **verify (compile / lint / curl / test / visual check)** dứt điểm giai đoạn đó mới chuyển bước tiếp theo. Không tự ý bỏ qua bước kiểm thử.
+> **Thứ tự ưu tiên mới nhất từ chủ dự án:** Làm **Giai đoạn 0 (Tái thiết kế toàn bộ UI/UX chuẩn Lingua Editorial Studio + Preply Banner)** TRƯỚC, sau đó mới tới các giai đoạn sửa AI Backend, Cloudinary Voice Journal, CI/CD và Báo cáo.
+
+0. **[✅ ĐÃ XONG CODE — Giai đoạn 0: Tái thiết kế Toàn bộ Giao diện Website](./04_UI_DESIGN_SYSTEM_PLAN.md)** *(Tham chiếu [PRODUCT.md](../../PRODUCT.md) & [DESIGN.md](../../DESIGN.md))*
+   - [x] Bước UI-0: Đã cài `lucide-react`, dọn `Recorder.jsx`, thiết lập CSS Tokens trong `index.css`, giữ thương hiệu `EnglishMaster`, dọn sạch kiếm hiệp/emoji trong `vi.json`/`en.json`.
+   - [x] Bước UI-1: Đã tái thiết kế `Header` và `Footer` (xóa link chết).
+   - [x] Bước UI-2: Đã tái thiết kế `LessonList.jsx` với **Preply-inspired Editorial Coral-Pink Hero Banner (`#FF85B3`)**, Live Product UI Showcase, Metrics Proof Strip, bộ lọc bài học và Skeleton loaders.
+   - [x] Bước UI-3: Đã tái thiết kế **Language Studio** (`LessonDetail.jsx`, `Recorder.jsx`, `DictationBox.jsx`, `WordDictionaryPopup.jsx`, `ClickableSentence.jsx`).
+   - [x] Bước UI-4: Đã đồng bộ `login.jsx`, `register.jsx`, `Vocabulary.jsx`, `AccountDashboard.jsx`, `History.jsx` (100% Dark/Light Mode, bỏ `border-dashed`/`rounded-3xl`/AI gradients).
+   - [x] Bước UI-5: Đã đồng bộ `Sidebar.jsx` & 3 trang Admin (`LessonModal.jsx`, `LessonEditor.jsx`, `VocabularyManager.jsx`); đã pass `npm run lint` và `npm run build`.
+1. **[TIẾP THEO — Giai đoạn 1 & 2: Chẩn đoán & Sửa triệt để Thu âm AI](./01_PHASE1_2_AI_RECORDING_FIX.md)**
+   - Bước 1.2: Chẩn đoán trực tiếp luồng `/api/evaluate` (test AI Engine + test Backend `jsonb` + đọc schema DB).
+   - Bước 2.1: Sửa `Evaluation.java` (`jsonb` mapping + DTO/JsonIgnore tránh lộ `User.password` & lỗi Lazy).
+   - Bước 2.2: Cấu hình timeout cho `RestTemplate` (`AppConfig.java`), sửa `LessonService.java` dùng `AI_SERVICE_URL`.
+   - Bước 2.3: Tối ưu RAM / format audio ở `ai-engine` và `Recorder.jsx`.
+2. **[Giai đoạn 3 — Nâng cấp Cloudinary Full Power](./02_PHASE3_CLOUDINARY_MEDIA_EXPANSION.md)**
+   - Bước 3.1 (Trọng tâm): Triển khai **Cloud Voice Journal** — lưu audio thu âm `.webm` lên Cloudinary (`resource_type: "video"`, folder `pronunciations/`) và cho phép nghe lại trên Recorder / AccountDashboard / History.
+   - Bước 3.2 (Tùy chọn theo xác nhận của user): Ảnh minh họa Sổ Từ Vựng Cá Nhân (`vocab-cards/`).
+3. **[Giai đoạn 4, 5 & 6 — CI/CD thật, Kiểm thử Live & Báo cáo 3 Chương](./03_PHASE4_5_6_CICD_TESTING_DOCS.md)**
+   - Bước 4.1: Hướng dẫn/cấu hình GitHub Secrets (`RENDER_*_DEPLOY_HOOK`, `RENDER_AI_URL`) & kiểm tra biến `sync: false` trên Render (`CLOUDINARY_API_SECRET`, `GROQ_API_KEY`).
+   - Bước 4.2: Cập nhật `ReviewerDbVerificationTest.java` / test suite.
+   - Bước 5.1: Checklist nghiệm thu End-to-End trên web Live.
+   - Bước 6.1: Đồng bộ `README.md`, `docs/` và biên soạn/tái cấu trúc bộ báo cáo đúng **3 Chương** kèm vị trí chèn ảnh demo thực tế.
+
+---
+
+## 4. Điểm Cần Hỏi Lại Chủ Dự Án Trước Khi Chạy Code
+
+1. **Về Tên Thương Hiệu Mới (thay cho `EnglishMaster`):** Bạn chọn tên nào trong các gợi ý: **`EchoLing`** *(gợi phương pháp Shadowing/lặp âm)*, **`SpeakCraft`** *(rèn giũa phát âm)*, **`Voxora`**, hay **`Cadence`** (hoặc tên khác bạn thích)?
+2. **Về Màu Nền Của Banner Kiểu Preply:** Bạn thích Banner dùng màu **Editorial Sky-Cobalt `#DCE6FF`** (hài hòa đồng bộ với Phong cách #1 Cobalt Blue), hay giữ đúng tone **Coral-Pink `#FF85B3`** nổi bật giống ảnh Preply bạn gửi?
+3. **Về Cloudinary (Giai đoạn 3):** Bạn chọn triển khai **chỉ 3.1 (Cloud Voice Journal — lưu & phát lại file ghi âm chấm điểm)** hay làm **cả 3.1 + 3.2 (thêm ảnh minh họa vào Sổ từ vựng cá nhân)**?
+4. **Về mô hình Whisper trên Render Free Tier 512MB RAM (Giai đoạn 2):** Nếu kiểm tra ở Giai đoạn 1 thấy `WhisperModel("base")` chạy trên 512MB RAM bị chậm (>20s) hoặc tràn RAM (`OOM`), bạn có đồng ý chuyển sang model `tiny` (nhẹ hơn, phản hồi nhanh khi demo) không?
+5. **Về GitHub Secrets & Cấu trúc Báo cáo 3 Chương (Giai đoạn 4 & 6):** Xác nhận giúp tình trạng 3 `Deploy Hook URL` + `RENDER_AI_URL` + `CLOUDINARY_API_SECRET` / `GROQ_API_KEY`, và bạn muốn sửa `BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md` thành 3 chương hay tạo file mới `BAO_CAO_3_CHUONG.md`?
+
