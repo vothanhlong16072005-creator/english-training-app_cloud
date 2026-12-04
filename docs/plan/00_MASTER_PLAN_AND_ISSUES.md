@@ -48,11 +48,11 @@
 
 0. **[✅ ĐÃ XONG CODE — Giai đoạn 0: Tái thiết kế Toàn bộ Giao diện Website](./04_UI_DESIGN_SYSTEM_PLAN.md)** *(Tham chiếu [PRODUCT.md](../../PRODUCT.md) & [DESIGN.md](../../DESIGN.md))*
    - [x] Bước UI-0 → UI-5: Tái thiết kế toàn bộ 18+ components/pages theo phong cách **Lingua Editorial Studio + Preply Coral-Pink (`#FF85B3`) & Berry-Rose (`#D61F69`)**.
-   - **[🚧 ĐANG TRIỂN KHAI — Giai đoạn 0.5: Mở rộng Dữ liệu Học tập, Tài khoản Demo & Profile Analytics](./05_DATA_SEED_AND_PROFILE_ANALYTICS_PLAN.md)**
-     - [ ] Hạng mục 1: Dọn bài lỗi (#1, #2, #6), thêm phân cấp CEFR (`A1`–`B2`) và bổ sung bài học YouTube + câu thoại.
-     - [ ] Hạng mục 2: Lấp đầy Topic #4 & #5 đang trống và mở rộng lên 9 chủ đề / ~156 từ vựng.
-     - [ ] Hạng mục 3: Tạo tài khoản Demo (`demo_student`) với 14 lượt luyện nói + 8 từ vựng cá nhân + fix `Evaluation.mistakes` JSONB.
-     - [ ] Hạng mục 4: Sửa lỗi Profile UI, thêm Upload Ảnh bìa Cloudinary + 4 preset covers, và 3 biểu đồ SVG thống kê.
+   - **[✅ ĐÃ XONG CODE — Giai đoạn 0.5: Mở rộng Dữ liệu Học tập, Tài khoản Demo & Profile Analytics](./05_DATA_SEED_AND_PROFILE_ANALYTICS_PLAN.md)** *(Commit `2220e19`)*
+     - [x] Hạng mục 1: Dọn bài lỗi (#1, #2, #6), thêm phân cấp CEFR (`A1`–`B2`) và bổ sung 5 bài học YouTube + câu thoại (`ContentExpansionSeeder` + `LessonList.jsx`).
+     - [x] Hạng mục 2: Lấp đầy Topic #4 & #5 đang trống và mở rộng lên 9 chủ đề / 156 từ vựng (`VocabularySeedCatalog.java` + `Vocabulary.jsx`).
+     - [x] Hạng mục 3: Tạo tài khoản Demo (`demo_student` / `Demo@2026`) với 14 lượt luyện nói (7 ngày) + 8 từ vựng cá nhân + fix `@JdbcTypeCode(SqlTypes.JSON)` trên `Evaluation.mistakes`.
+     - [x] Hạng mục 4: Sửa lỗi Profile UI, thêm `POST /api/users/{id}/cover` (Cloudinary), `PATCH /api/users/{id}/profile`, `GET /api/users/me` có kiểm tra IDOR, và 3 biểu đồ SVG thống kê (`ProfileAnalyticsCharts.jsx`).
 1. **[TIẾP THEO — Giai đoạn 1 & 2: Chẩn đoán & Sửa triệt để Thu âm AI](./01_PHASE1_2_AI_RECORDING_FIX.md)**
    - Bước 1.2: Chẩn đoán trực tiếp luồng `/api/evaluate` (test AI Engine + test Backend `jsonb` + đọc schema DB).
    - Bước 2.1: Sửa `Evaluation.java` (`jsonb` mapping + DTO/JsonIgnore tránh lộ `User.password` & lỗi Lazy).
