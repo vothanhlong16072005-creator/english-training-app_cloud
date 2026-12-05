@@ -1,145 +1,125 @@
-# 🎓 English Training App — Học Từ Vựng & Luyện Phát Âm AI
-> **Học phần:** Điện toán đám mây (IS2023) — Nhóm 10  
-> **Đơn vị:** Khoa Kỹ thuật Máy tính và Điện tử — Trường Đại học Công nghệ Thông tin và Truyền thông Việt - Hàn (VKU)  
-> **Giảng viên hướng dẫn:** **TS. Hoàng Hữu Đức**  
-> **Đề tài kỹ thuật:** *"A Step-by-Step Guide to Deploying Full-Stack Web and PostgreSQL to Render with CI/CD"*  
-> **Kho lưu trữ GitHub:** [https://github.com/vothanhlong16072005-creator/english-training-app_cloud](https://github.com/vothanhlong16072005-creator/english-training-app_cloud)
+# EnglishMaster — AI Speaking & Cloud Vocabulary Studio
+
+[![CI/CD Pipeline](https://github.com/vothanhlong16072005-creator/english-training-app_cloud/actions/workflows/deploy.yml/badge.svg)](https://github.com/vothanhlong16072005-creator/english-training-app_cloud/actions/workflows/deploy.yml)
+[![Keep-Alive](https://github.com/vothanhlong16072005-creator/english-training-app_cloud/actions/workflows/keep_alive.yml/badge.svg)](https://github.com/vothanhlong16072005-creator/english-training-app_cloud/actions/workflows/keep_alive.yml)
+![Java](https://img.shields.io/badge/Java-17%20%7C%20Spring%20Boot%204-6DB33F?logo=springboot&logoColor=white)
+![React](https://img.shields.io/badge/React-18%20%7C%20Vite%207-61DAFB?logo=react&logoColor=black)
+![FastAPI](https://img.shields.io/badge/FastAPI-Faster--Whisper-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20JSONB-4169E1?logo=postgresql&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-Media%20CDN-3448C5?logo=cloudinary&logoColor=white)
+
+Cloud-native English shadowing, AI pronunciation evaluation, and spaced-repetition vocabulary platform built for **Cloud Computing (IS2023 — Group 10, VKU)** and deployed on **Render Blueprints (IaC)** with automated **GitHub Actions CI/CD**.
+
+- **Course:** Cloud Computing (IS2023) — Faculty of Computer Engineering and Electronics, VKU
+- **Advisor:** Dr. Hoang Huu Duc
+- **Live Web App:** [https://english-frontend-1gwz.onrender.com](https://english-frontend-1gwz.onrender.com)
+- **Live Backend API:** [https://english-backend-bgos.onrender.com](https://english-backend-bgos.onrender.com)
 
 ---
 
-## 🌐 1. Hệ Thống Trực Tuyến Đang Hoạt Động (Live Endpoints)
+## 1. Live Production Infrastructure
 
-| Phân hệ / Dịch vụ | Nền tảng Đám mây | Địa chỉ Public Trực tuyến | Trạng thái |
-| :--- | :--- | :--- | :---: |
-| **Frontend Web Client** | Render Web Service (Nginx) | 🔗 [https://english-frontend-1gwz.onrender.com](https://english-frontend-1gwz.onrender.com) | ✅ **Live 24/7 (HTTPS)** |
-| **Backend Core REST API** | Render Web Service (Java 17) | 🔗 [https://english-backend-bgos.onrender.com](https://english-backend-bgos.onrender.com) | ✅ **Live 24/7 (HTTPS)** |
-| **AI Engine Service** | Render Private Microservice | `english-ai:8000` (FastAPI + Faster-Whisper) | ✅ **Live (Port 8000)** |
-| **Managed Database** | Render PostgreSQL 16 DBaaS | `dpg-dbp4abom7kps739pmcd0-a:5432` | ✅ **SSL Connected** |
-| **Media Storage CDN** | Cloudinary Cloud CDN | `res.cloudinary.com/dstpzjcom` (`avatars/`, `covers/`, `pronunciations/`) | ✅ **Active** |
-| **Giám sát Uptime** | UptimeRobot & GitHub Keep-Alive | Ping định kỳ 5 – 10 phút/lần chống ngủ đông | ✅ **100% Uptime** |
-
----
-
-## 🧪 2. Hướng Dẫn Kiểm Thử Nhanh Dành Cho Thành Viên & Giảng Viên
-
-Mở trình duyệt truy cập ngay vào: **[https://english-frontend-1gwz.onrender.com](https://english-frontend-1gwz.onrender.com)**
-
-### Kịch bản kiểm thử các tính năng chính:
-1. **Luyện nói Video YouTube tương tác & Chấm điểm phát âm AI**:
-   * Truy cập bài học số 7: [https://english-frontend-1gwz.onrender.com/lesson/7](https://english-frontend-1gwz.onrender.com/lesson/7).
-   * Video YouTube phát kèm phụ đề chạy đồng bộ từng giây theo thời gian thực.
-   * Chọn tab **Shadowing**, bấm nút **Micro** đọc theo câu mẫu ➔ Dịch vụ AI (Whisper) tự động phân tích giọng nói, trả về điểm số (%) và tô màu **xanh lá** (từ phát âm đúng) hoặc **đỏ** (từ phát âm sai/nuốt chữ).
-2. **Học Từ vựng Flashcard chuẩn Tiếng Việt UTF-8**:
-   * Mở mục [Từ Vựng](https://english-frontend-1gwz.onrender.com/vocabulary).
-   * Xem danh mục 5 chủ đề: *Động Vật* 🐾, *Trái Cây & Thực Phẩm* 🍎, *Giao Tiếp Cơ Bản* 💬, *Công Việc* 💼, *Du Lịch* ✈️.
-   * Lật thẻ Flashcard tương tác: xem phiên âm quốc tế IPA, nghĩa tiếng Việt, câu ví dụ và nghe phát âm chuẩn bản xứ.
-3. **Xác thực Đăng nhập & Lưu trữ Ảnh đại diện (Cloudinary CDN)**:
-   * Bấm nút **Đăng nhập** ➔ Chọn đăng nhập bằng **Google OAuth2**.
-   * Cập nhật ảnh đại diện: Ảnh được đẩy trực tiếp lên Cloudinary CDN và lưu URL vào PostgreSQL, không bị mất khi redeploy container.
-4. **Kiểm tra Giám sát Sẵn sàng (Uptime 100%)**:
-   * Bảng giám sát UptimeRobot liên tục ping kiểm tra sức khỏe hệ thống, loại bỏ hoàn toàn hiện tượng trễ khởi động lạnh (Cold Start).
+| Service / Layer | Cloud Provider | Endpoint / Identifier | Role |
+| :--- | :--- | :--- | :--- |
+| **Frontend Web Client** | Render Web Service (Nginx) | [https://english-frontend-1gwz.onrender.com](https://english-frontend-1gwz.onrender.com) | React 18 SPA, bilingual EN/VI UI, SVG analytics |
+| **Backend Core API** | Render Web Service (Docker, Java 17) | [https://english-backend-bgos.onrender.com](https://english-backend-bgos.onrender.com) | Spring Boot 4 REST API, JWT/OAuth2, Circuit Breaker, Async Worker |
+| **AI Microservice** | Render Web Service (Docker, Python 3.11) | [https://english-ai-xg5b.onrender.com](https://english-ai-xg5b.onrender.com) | FastAPI, Faster-Whisper STT, YouTube Transcript + Groq LLM |
+| **Managed Database** | Render PostgreSQL DBaaS | `english-db` (SSL Private Network) | Relational storage + native `JSONB` lateral analytics |
+| **Media & Audio CDN** | Cloudinary (`dstpzjcom`) | `res.cloudinary.com/dstpzjcom` | Avatars (`300x300`), profile covers (`1440x420`), voice recordings |
+| **CI/CD & Keep-Alive** | GitHub Actions & UptimeRobot | `.github/workflows/deploy.yml`, `keep_alive.yml` | Automated tests, lint/build, deploy hooks, anti-sleep pings |
 
 ---
 
-## 📚 3. Danh Mục Hồ Sơ & Tài Liệu Nghiệm Thu Dự Án (`docs/`)
-
-Toàn bộ tài liệu báo cáo và cẩm nang kỹ thuật của Nhóm 10 được lưu trữ đầy đủ trong thư mục [`docs/`](./docs):
-
-| Tệp tài liệu | Mục đích sử dụng | Đường dẫn |
-| :--- | :--- | :--- |
-| **`BAO_CAO_TOM_TAT_NHANH.md`** | Báo cáo tóm tắt 2 phút: Nắm bắt nhanh toàn bộ kết quả, chỉ số Uptime và 3 điểm sáng kỹ thuật. | [Xem tài liệu](./docs/BAO_CAO_TOM_TAT_NHANH.md) |
-| **`BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md`** | Báo cáo kỹ thuật toàn diện 5 chương chuẩn cấu trúc đồ án VKU (kèm 7 ca Troubleshooting chi tiết). Dùng để xuất sang file Word nộp giảng viên. | [Xem tài liệu](./docs/BAO_CAO_CHI_TIET_TOAN_DIEN_DU_AN.md) |
-| **`DAN_Y_SLIDE_THUYET_TRINH.md`** | Dàn ý chi tiết bộ **14 Slide** thuyết trình bảo vệ đồ án kèm lời thoại từng trang và định hướng mở rộng tương lai. | [Xem tài liệu](./docs/DAN_Y_SLIDE_THUYET_TRINH.md) |
-| **`HUONG_DAN_BAN_GIAO_NHOM_10.md`** | Cẩm nang bàn giao công việc chi tiết cho các thành viên trong nhóm (soạn slide, viết báo cáo Word, diễn tập kịch bản demo 3 phút). | [Xem tài liệu](./docs/HUONG_DAN_BAN_GIAO_NHOM_10.md) |
-| **`HuongDan_CI_CD_GitHub_Actions.md`** | Hướng dẫn chi tiết thiết lập đường ống CI/CD GitHub Actions với Render Deploy Hooks. | [Xem tài liệu](./docs/HuongDan_CI_CD_GitHub_Actions.md) |
-
----
-
-## 🏗️ 4. Kiến Trúc Hạ Tầng Đám Mây (Cloud Architecture)
+## 2. Cloud Architecture
 
 ```mermaid
-flowchart TD
-    subgraph Clients["🌐 Người dùng (Public Web)"]
-        Browser["Trình duyệt Web (HTTPS/Port 443)"]
-    end
+flowchart LR
+    Client["Browser Client (HTTPS)"] -->|"Static SPA"| FE["english-frontend (React + Nginx)"]
+    Client -->|"REST API + JWT"| BE["english-backend (Spring Boot 4)"]
 
-    subgraph CDN["☁️ Lưu trữ Media Đám mây"]
-        Cloudinary["Cloudinary CDN<br/>(Lưu ảnh Avatar)"]
-    end
+    BE -->|"Circuit Breaker: Primary"| AI["english-ai (FastAPI + Faster-Whisper)"]
+    BE -->|"Failover < 1s (whisper-large-v3-turbo)"| GROQ["Groq Cloud AIaaS"]
 
-    subgraph RenderPlatform["🚀 Nền tảng Đám mây Render (PaaS & DBaaS)"]
-        subgraph PublicFacing["Tầng Tiếp Nhận Công Cộng"]
-            FE["english-frontend<br/>(React 18 + Nginx - Port 10000)"]
-            BE["english-backend<br/>(Spring Boot 3 - Port 8080)"]
-        end
+    BE -->|"JDBC SSL + JSONB Queries"| DB[("PostgreSQL DBaaS")]
+    BE -->|"Upload Avatars / Covers / Audio"| CLD["Cloudinary Media CDN"]
+    Client -->|"Stream Media (HTTP Range)"| CLD
 
-        subgraph PrivateNet["Mạng Nội Bộ Đám Mây (Private Network)"]
-            AI["english-ai<br/>(FastAPI Whisper - Port 8000)"]
-            DB[("english-db<br/>(Managed PostgreSQL 16)") ]
-        end
-    end
-
-    subgraph Monitoring["🔄 Tự Động Hóa & Giám Sát"]
-        GH["GitHub Actions CI/CD<br/>(4 Jobs Pipeline)"]
-        UR["UptimeRobot & Keep-Alive Cron<br/>(Ping 5-10 phút/lần ➔ 100% Uptime)"]
-    end
-
-    Browser -->|HTTPS| FE
-    Browser -->|REST API| BE
-    FE -->|JSON API Calls| BE
-    BE -->|Upload/Fetch Media| Cloudinary
-    BE -->|gRPC/Internal HTTP| AI
-    BE -->|JDBC SSL Port 5432| DB
-    GH -->|Deploy Hook Trigger| RenderPlatform
-    UR -.->|Health Check Ping| BE
-    UR -.->|Health Check Ping| FE
+    GH["GitHub Actions CI/CD"] -->|"Test + Build + Deploy Hooks"| BE
+    GH -->|"Keep-Alive Cron"| AI
 ```
 
 ---
 
-## ⚙️ 5. Hạ Tầng Dạng Mã (IaC) & Tự Động Hóa CI/CD
+## 3. Core Cloud & Product Capabilities
 
-### 1. Khai báo hạ tầng qua Render Blueprint (`render.yaml`):
-Toàn bộ cụm dịch vụ được định nghĩa bằng mã (Infrastructure as Code) trong tệp [`render.yaml`](./render.yaml). Cho phép tạo mới toàn bộ hệ sinh thái chỉ bằng 1 thao tác nhấp chuột trên Render Dashboard.
+### High-Availability Hybrid AI Evaluation
+- **Circuit Breaker & Cloud Failover:** Evaluates spoken audio via the self-hosted `english-ai` Faster-Whisper container (`CLOSED` -> `OPEN` -> `HALF_OPEN`) and automatically fails over to **Groq Cloud Whisper (`whisper-large-v3-turbo`)** using a pure-Java Levenshtein scorer (`PronunciationScorer`) when the primary node is unreachable.
+- **Mode Selection & Telemetry:** Users can switch between `Auto Failover (Render <-> Groq)` and `Groq Cloud Turbo`, with real-time provider and latency badges (`ms`).
 
-### 2. Đường ống CI/CD tự động (`.github/workflows/deploy.yml`):
-* **Job 1 (Backend CI):** Cài đặt JDK 17, biên dịch và chạy kiểm thử Maven Package.
-* **Job 2 (Frontend CI):** Cài đặt Node 20, kiểm tra cú pháp ESLint, build Vite tĩnh.
-* **Job 3 (AI Engine CI):** Kiểm tra cú pháp Python 3.11 với `py_compile`.
-* **Job 4 (Deploy Hook):** Tự động kích hoạt Render Deploy Webhook khi cả 3 job kiểm thử trên đều đạt màu xanh.
+### AI Personal Cloud Studio (Async Media Pipeline)
+- **Async Request-Reply (`HTTP 202 Accepted`):** Long YouTube videos are processed off the request thread by a bounded `@Async` worker (`cloudStudioExecutor`) with live progress polling (`QUEUED` -> `FETCHING_TRANSCRIPT` -> `SAVING` -> `COMPLETED`).
+- **Cloud Content Deduplication Cache:** Importing an already-processed `videoId` clones the cached transcript, IPA, and translations in under 50ms without consuming AI tokens or daily quota.
+- **Multi-Tenant Governance:** Lessons support `PUBLIC` and `PRIVATE` visibility with IDOR ownership enforcement and a 5-job/day AI import quota per user.
 
-### 3. Quy trình chống ngủ đông tự động (`.github/workflows/keep_alive.yml`):
-* Tự động gửi yêu cầu kiểm tra sức khỏe mỗi 10 phút một lần (`cron: '*/10 * * * *'`) kết hợp cùng **UptimeRobot** giữ cho máy chủ luôn trong trạng thái sẵn sàng phục vụ.
+### PostgreSQL `JSONB` Analytics & Smart Review
+- **Native `JSONB` Aggregation:** `EvaluationRepository` runs `CROSS JOIN LATERAL jsonb_array_elements(...)` directly inside PostgreSQL to rank each learner's recurring mispronounced words (`GET /api/evaluate/weak-words`).
+- **One-Click Smart Review:** Enriches weak words with IPA and Vietnamese translations and syncs them straight to the learner's cloud personal deck (`POST /api/evaluate/smart-review/save-all`).
+
+### Cloudinary Media Offloading & Editorial Studio UI
+- **Cloud Voice Journal & Profile Media:** Offloads `.webm` speaking recordings (`pronunciations/`), avatars (`avatars/`), and profile cover banners (`covers/`) to Cloudinary CDN with graceful fallback.
+- **Curated Dataset & Demo Mode:** Pre-seeded with **14 CEFR-leveled lessons (`A1`–`B2`)**, **9 vocabulary tracks (156 entries)**, and a one-click **`demo_student`** account (`Demo@2026`) featuring 14 historical evaluations, 3 SVG analytics charts, and the `JSONB` error heatmap.
 
 ---
 
-## 💻 6. Hướng Dẫn Khởi Chạy Localhost Bằng Docker Compose (Dành cho Lập trình viên)
+## 4. Quick Verification on Live Production
 
-Nếu muốn chạy toàn bộ 4 dịch vụ trên máy tính cá nhân qua Docker:
+1. Open **[https://english-frontend-1gwz.onrender.com](https://english-frontend-1gwz.onrender.com)** and filter lessons by CEFR level (`A1`–`B2`) or click **Import YouTube (Cloud Studio)**.
+2. Go to `/login` and click **Try Instant Demo Account (`demo_student`)** to inspect the **Overview**, **Analytics** (3 SVG charts + PostgreSQL `JSONB` heatmap), **Speaking History** (with Cloudinary audio playback), and **Saved Words** tabs.
+3. Open `/lesson/7`, record any sentence, and inspect word-level scoring, provider latency telemetry, and Cloudinary audio playback.
+
+---
+
+## 5. CI/CD Pipeline & Infrastructure as Code
+
+- **Infrastructure as Code ([`render.yaml`](./render.yaml)):** Declares all 4 cloud resources (`english-backend`, `english-ai`, `english-frontend`, `english-db`) for single-click Render Blueprint provisioning.
+- **Automated CI/CD ([`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)):**
+  - `backend-ci`: JDK 17 + `./mvnw -B test` (`CoreLogicUnitTest` offline unit suite) + package JAR.
+  - `frontend-ci`: Node 20 + `npm run lint` + `npm run build`.
+  - `ai-engine-ci`: Python 3.11 + `py_compile main.py`.
+  - `deploy-render`: Triggers Render Deploy Hooks when configured via GitHub Secrets.
+- **Anti-Sleep Scheduler ([`.github/workflows/keep_alive.yml`](./.github/workflows/keep_alive.yml)):** Runs every 10 minutes alongside UptimeRobot monitors to minimize Render Free Tier cold starts.
+
+---
+
+## 6. Documentation Index (`docs/`)
+
+| Document | Description | Link |
+| :--- | :--- | :--- |
+| **3-Chapter Technical Report** | Complete VKU 3-chapter project report with architecture, configs, screenshot guide, and cloud comparison | [`docs/BAO_CAO_3_CHUONG.md`](./docs/BAO_CAO_3_CHUONG.md) |
+| **Executive Summary** | Concise overview of live endpoints and project outcomes | [`docs/BAO_CAO_TOM_TAT_NHANH.md`](./docs/BAO_CAO_TOM_TAT_NHANH.md) |
+| **Presentation Outline** | 14-slide defense script and demo walkthrough | [`docs/DAN_Y_SLIDE_THUYET_TRINH.md`](./docs/DAN_Y_SLIDE_THUYET_TRINH.md) |
+| **Execution Plans** | Phase-by-phase engineering and UI/Cloud plans | [`docs/plan/00_MASTER_PLAN_AND_ISSUES.md`](./docs/plan/00_MASTER_PLAN_AND_ISSUES.md) |
+
+---
+
+## 7. Local Development
 
 ```bash
-# 1. Clone mã nguồn
 git clone https://github.com/vothanhlong16072005-creator/english-training-app_cloud.git
 cd english-training-app_cloud
-
-# 2. Tạo tệp môi trường
 cp .env.example .env
-
-# 3. Khởi động hệ thống
 docker compose up --build -d
-
-# 4. Nạp dữ liệu mẫu
-docker exec -i english_db psql -U postgres -d english_app < vocabulary_seed.sql
 ```
 
-Truy cập cục bộ:
-* **Frontend Web:** [http://localhost](http://localhost)
-* **Backend API:** [http://localhost:8080/api/vocabularies](http://localhost:8080/api/vocabularies)
-* **AI Engine:** [http://localhost:8000/](http://localhost:8000/)
+Local service endpoints:
+- **Frontend:** `http://localhost`
+- **Backend API:** `http://localhost:8080/api/lessons`
+- **AI Engine:** `http://localhost:8000/`
 
 ---
 
-## 👥 7. Đội Ngũ Thực Hiện — Nhóm 10 (VKU)
-* **Võ Thành Long** — *Lead CI/CD & Cloud DevOps Engineer*
-* **Huỳnh Đức Nhân** — *Cloud Quality Assurance & Documentation Lead*
-* Cùng các thành viên Nhóm 10 — Học phần Điện toán đám mây (IS2023).
+## 8. Contributors — Group 10 (VKU)
+
+- **Vo Thanh Long** — Lead Cloud DevOps, CI/CD & Full-Stack Architecture
+- **Huynh Duc Nhan** — Cloud Quality Assurance & Documentation Lead
+- **Group 10 Members** — Cloud Computing (IS2023)
