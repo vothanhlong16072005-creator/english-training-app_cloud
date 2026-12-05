@@ -48,7 +48,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/lessons/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/lessons/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/lessons/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/lessons/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/lessons/**").authenticated()
 
                         // Sentences: GET is public, write requires ADMIN role
                         .requestMatchers(HttpMethod.GET, "/api/sentences/**").permitAll()
@@ -74,6 +74,9 @@ public class SecurityConfig {
                         // Evaluation chấm phát âm & lịch sử — cần đăng nhập
                         .requestMatchers("/api/evaluate/**").authenticated()
 
+                        // AI Personal Cloud Studio — cần đăng nhập
+                        .requestMatchers("/api/studio/**").authenticated()
+
                         // Upload avatar, cover & profile — cần đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/users/*/avatar").authenticated()
@@ -91,7 +94,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(List.of("*"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 

@@ -46,6 +46,7 @@ public class EvaluationController {
         public ResponseEntity<?> evaluate(
                         @RequestParam("audio") MultipartFile audio,
                         @RequestParam("sentenceId") Long sentenceId,
+                        @RequestParam(value = "mode", defaultValue = "auto") String mode,
                         Authentication authentication
         ) {
                 if (authentication == null || authentication.getName() == null) {
@@ -72,9 +73,9 @@ public class EvaluationController {
                         return ResponseEntity.badRequest().body(Map.of("error", "Unable to read audio bytes."));
                 }
 
-                // 1. Gọi Python AI chấm phát âm
-                Map<String, Object> aiResult = aiService.evaluateAudio(
-                                audioBytes, audio.getOriginalFilename(), sentence.getContent());
+                // 1. Gọi Hybrid AI chấm phát âm (Render Whisper <-> Groq Cloud Failover)
+                Map<String, Object> aiResult = aiService.evaluateWithFailover(
+                                audioBytes, audio.getOriginalFilename(), sentence.getContent(), mode);
 
                 if (aiResult == null) {
                         return ResponseEntity.status(502).body(Map.of("error", "AI service returned null result"));
@@ -99,6 +100,10 @@ public class EvaluationController {
                 Gson gson = new Gson();
                 evaluation.setMistakes(gson.toJson(aiResult.get("mistakes")));
                 evaluation.setAudioUrl(audioUrl);
+                evaluation.setProviderUsed(aiResult.get("providerUsed") != null
+                                ? aiResult.get("providerUsed").toString()
+                                : "render-whisper");
+                evaluation.setLatencyMs(aiResult.get("latencyMs") instanceof Number n ? n.longValue() : null);
 
                 evaluationRepository.save(evaluation);
 
@@ -158,6 +163,8 @@ public class EvaluationController {
                 dto.put("expectedTextSnapshot", ev.getExpectedTextSnapshot());
                 dto.put("mistakes", ev.getMistakes());
                 dto.put("audioUrl", ev.getAudioUrl());
+                dto.put("providerUsed", ev.getProviderUsed());
+                dto.put("latencyMs", ev.getLatencyMs());
                 dto.put("createdAt", ev.getCreatedAt());
 
                 Sentence s = ev.getSentence();

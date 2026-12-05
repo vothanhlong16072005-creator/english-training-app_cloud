@@ -1,9 +1,11 @@
 package com.example.backend_core.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -17,16 +19,32 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import lombok.extern.slf4j.Slf4j;
+
 @Service
+@Slf4j
 public class AIService {
 
+    private static final String GROQ_WHISPER_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
+    private static final String GROQ_WHISPER_MODEL = "whisper-large-v3-turbo";
+
     private final RestTemplate restTemplate;
+    private final CloudAiCircuitBreaker circuitBreaker;
 
     @Value("${ai.service.url:${AI_SERVICE_URL:http://localhost:8000}}")
     private String aiBaseUrl;
 
-    public AIService(RestTemplate restTemplate) {
+    @Value("${groq.api.key:${GROQ_API_KEY:}}")
+    private String groqApiKey;
+
+    @Autowired
+    public AIService(RestTemplate restTemplate, CloudAiCircuitBreaker circuitBreaker) {
         this.restTemplate = restTemplate;
+        this.circuitBreaker = circuitBreaker;
+    }
+
+    public AIService(RestTemplate restTemplate) {
+        this(restTemplate, new CloudAiCircuitBreaker());
     }
 
     public static String normalizeAiBaseUrl(String rawUrl) {
@@ -70,16 +88,59 @@ public class AIService {
         }
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> evaluateAudio(byte[] audioBytes, String originalFilename, String expectedText) {
+        return evaluateWithFailover(audioBytes, originalFilename, expectedText, "auto");
+    }
+
+    public Map<String, Object> evaluateWithFailover(
+            byte[] audioBytes,
+            String originalFilename,
+            String expectedText,
+            String mode
+    ) {
         if (audioBytes == null || audioBytes.length < 100) {
             throw new IllegalArgumentException("Audio recording is empty or too short.");
         }
 
+        String normalizedMode = mode != null ? mode.trim().toLowerCase() : "auto";
         String filename = (originalFilename != null && !originalFilename.isBlank())
                 ? originalFilename
                 : "audio.webm";
+        boolean hasGroqKey = groqApiKey != null && !groqApiKey.isBlank();
 
+        // Explicit Groq Cloud Turbo mode
+        if ("groq_turbo".equals(normalizedMode)) {
+            if (!hasGroqKey) {
+                throw new RuntimeException("GROQ_API_KEY is not configured for Cloud Turbo mode.");
+            }
+            return runGroqWhisperEvaluation(audioBytes, filename, expectedText, false);
+        }
+
+        // Fast-failover when Circuit Breaker is OPEN in auto mode
+        if ("auto".equals(normalizedMode) && !circuitBreaker.allowPrimaryRequest() && hasGroqKey) {
+            log.warn("Circuit Breaker OPEN ({}): routing directly to Groq Cloud Whisper.", circuitBreaker.getState());
+            return runGroqWhisperEvaluation(audioBytes, filename, expectedText, true);
+        }
+
+        // Primary: Self-Hosted Render AI container
+        try {
+            return runPrimaryRenderEvaluation(audioBytes, filename, expectedText);
+        } catch (RuntimeException primaryEx) {
+            circuitBreaker.recordFailure();
+            if ("auto".equals(normalizedMode) && hasGroqKey) {
+                log.warn("Primary AI failed ({}). Failing over to Groq Cloud Whisper.", primaryEx.getMessage());
+                return runGroqWhisperEvaluation(audioBytes, filename, expectedText, true);
+            }
+            throw primaryEx;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> runPrimaryRenderEvaluation(
+            byte[] audioBytes,
+            String filename,
+            String expectedText
+    ) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("audio", new ByteArrayResource(audioBytes) {
             @Override
@@ -95,10 +156,20 @@ public class AIService {
 
         RuntimeException lastError = null;
         for (String baseUrl : buildCandidateAiBaseUrls(aiBaseUrl)) {
+            long startMs = System.currentTimeMillis();
             try {
                 ResponseEntity<Map> response = restTemplate.postForEntity(
                         baseUrl + "/evaluate", request, Map.class);
-                return response.getBody();
+                circuitBreaker.recordSuccess();
+                Map<String, Object> payload = new HashMap<>();
+                if (response.getBody() != null) {
+                    payload.putAll(response.getBody());
+                }
+                payload.put("providerUsed", "render-whisper");
+                payload.put("latencyMs", System.currentTimeMillis() - startMs);
+                payload.put("failoverTriggered", false);
+                payload.put("circuitState", circuitBreaker.getState().name());
+                return payload;
             } catch (ResourceAccessException ex) {
                 lastError = new RuntimeException("AI Service unreachable at " + baseUrl + ": " + ex.getMessage(), ex);
             } catch (Exception ex) {
@@ -106,5 +177,48 @@ public class AIService {
             }
         }
         throw lastError != null ? lastError : new RuntimeException("AI Service unavailable");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> runGroqWhisperEvaluation(
+            byte[] audioBytes,
+            String filename,
+            String expectedText,
+            boolean failoverTriggered
+    ) {
+        long startMs = System.currentTimeMillis();
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", new ByteArrayResource(audioBytes) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        });
+        body.add("model", GROQ_WHISPER_MODEL);
+        body.add("language", "en");
+        body.add("response_format", "json");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setBearerAuth(groqApiKey.trim());
+
+        HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<Map> response = restTemplate.postForEntity(GROQ_WHISPER_URL, request, Map.class);
+
+        String transcript = "";
+        if (response.getBody() != null && response.getBody().get("text") != null) {
+            transcript = response.getBody().get("text").toString().trim();
+        }
+
+        Map<String, Object> scored = PronunciationScorer.scoreTranscript(expectedText, transcript);
+        scored.put("providerUsed", "groq-cloud-whisper");
+        scored.put("latencyMs", System.currentTimeMillis() - startMs);
+        scored.put("failoverTriggered", failoverTriggered);
+        scored.put("circuitState", circuitBreaker.getState().name());
+        return scored;
+    }
+
+    public CloudAiCircuitBreaker.State getCircuitState() {
+        return circuitBreaker.getState();
     }
 }

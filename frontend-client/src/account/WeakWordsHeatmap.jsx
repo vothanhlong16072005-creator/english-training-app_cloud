@@ -201,3 +201,4 @@ export default function WeakWordsHeatmap({ onWordsSaved, t }) {
     </div>
   );
 }
+

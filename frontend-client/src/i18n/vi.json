@@ -94,7 +94,10 @@
     "emptyAudio": "Bản ghi quá ngắn hoặc không có âm thanh. Vui lòng thử lại.",
     "serverError": "Máy chủ AI đang bận. Vui lòng thử lại sau giây lát.",
     "uploadError": "Lỗi gửi bài: ",
-    "playbackAudio": "Nghe lại bản thu của bạn (Cloudinary)"
+    "playbackAudio": "Nghe lại bản thu của bạn (Cloudinary)",
+    "modeAuto": "Auto Failover (Render ↔ Groq)",
+    "modeGroq": "Groq Cloud Turbo",
+    "providerFailover": "Failover → Groq Cloud"
   },
   "dictation": {
     "sentence": "Câu {{index}}: ",
@@ -330,5 +333,29 @@
     "errorLoadTopics": "Không thể tải danh sách chuyên đề",
     "errorLoadWords": "Không thể tải danh mục từ vựng",
     "reloadPage": "Tải lại trang"
+  },
+  "cloudStudio": {
+    "openBtn": "Nhập YouTube (Cloud Studio)",
+    "myCloudFilter": "Bài Cloud của tôi",
+    "modalTitle": "AI Personal Cloud Studio",
+    "modalSubtitle": "Pipeline xử lý bất đồng bộ · Cache trùng lặp · Phân tách Tenant",
+    "quotaLabel": "Hạn mức tạo mới bằng AI hôm nay:",
+    "urlLabel": "Đường dẫn YouTube tiếng Anh *",
+    "titleLabel": "Tiêu đề tùy chọn (Không bắt buộc)",
+    "titlePlaceholder": "VD: Bài thuyết trình TED Talks yêu thích...",
+    "visibilityLabel": "Quyền riêng tư",
+    "private": "Riêng tư",
+    "public": "Công khai",
+    "submitBtn": "Khởi tạo bài học Cloud",
+    "submitting": "Đang gửi job...",
+    "importError": "Không thể tạo job xử lý video.",
+    "cacheHitBadge": "Cache Hit (<50ms)",
+    "sentencesReady": "Đã sẵn sàng {{count}} câu thoại chuẩn IPA",
+    "openLessonBtn": "Mở bài học ngay",
+    "status_QUEUED": "Đang xếp hàng xử lý (202 Accepted)...",
+    "status_FETCHING_TRANSCRIPT": "Đang trích xuất phụ đề & dịch AI Groq...",
+    "status_SAVING": "Đang lưu vào PostgreSQL 16...",
+    "status_COMPLETED": "Hoàn tất khởi tạo bài học!",
+    "status_FAILED": "Xử lý video thất bại"
   }
 }

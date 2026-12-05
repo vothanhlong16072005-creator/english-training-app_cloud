@@ -54,6 +54,12 @@ public class Evaluation {
     @Column(name = "audio_url", columnDefinition = "TEXT")
     private String audioUrl;
 
+    @Column(name = "provider_used", length = 40)
+    private String providerUsed;
+
+    @Column(name = "latency_ms")
+    private Long latencyMs;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

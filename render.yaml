@@ -30,6 +30,8 @@ services:
         value: "519388327242718"
       - key: CLOUDINARY_API_SECRET
         sync: false # Nhập an toàn qua Render Dashboard, không commit secret
+      - key: GROQ_API_KEY
+        sync: false # Dùng cho Hybrid Cloud AI Failover (Groq Whisper API)
       - key: AI_SERVICE_URL
         fromService:
           type: web

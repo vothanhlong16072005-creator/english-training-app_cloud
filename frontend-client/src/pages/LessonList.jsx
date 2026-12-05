@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../auth/apiClient";
+import { getUser } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
+import CloudStudioModal from "./CloudStudioModal";
 import {
   ArrowRight,
   ArrowRightLeft,
   AlertCircle,
   CheckCircle2,
   Clock,
+  CloudUpload,
+  Lock,
   Mic,
   Play,
   RefreshCw,
@@ -21,12 +25,15 @@ export default function LessonList() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterMode, setFilterMode] = useState("all"); // all | inProgress | completed
+  const [filterMode, setFilterMode] = useState("all"); // all | myCloud | inProgress | completed
   const [levelFilter, setLevelFilter] = useState("all"); // all | A1 | A2 | B1 | B2
+  const [studioOpen, setStudioOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const currentUser = getUser();
+  const currentUserId = currentUser?.userId || currentUser?.id;
 
-  useEffect(() => {
+  const fetchLessons = useCallback(() => {
     api.get("/api/lessons")
       .then((res) => {
         if (!res.ok) throw new Error(t("lessonList.errorLoad"));
@@ -36,6 +43,10 @@ export default function LessonList() {
       .catch((err) => setError(err.message))
       .finally(() => setIsLoading(false));
   }, [t]);
+
+  useEffect(() => {
+    fetchLessons();
+  }, [fetchLessons]);
 
   const progressMap = useMemo(() => {
     try {
@@ -64,11 +75,14 @@ export default function LessonList() {
       }
 
       const prog = progressMap.get(String(lesson.id));
+      if (filterMode === "myCloud") {
+        return lesson.sourceType === "USER_CLOUD" || (currentUserId && lesson.ownerId === currentUserId);
+      }
       if (filterMode === "inProgress") return prog && !prog.completed;
       if (filterMode === "completed") return prog && prog.completed;
       return true;
     });
-  }, [lessons, searchQuery, filterMode, levelFilter, progressMap]);
+  }, [lessons, searchQuery, filterMode, levelFilter, progressMap, currentUserId]);
 
   const getYouTubeId = (lesson) => {
     if (lesson.videoId) return lesson.videoId;
@@ -327,9 +341,10 @@ export default function LessonList() {
             </div>
 
             {/* Status Filter Pills */}
-            <div className="inline-flex bg-[var(--surface-bg-muted)] p-1 rounded-lg border border-[var(--border-color)]">
+            <div className="inline-flex flex-wrap bg-[var(--surface-bg-muted)] p-1 rounded-lg border border-[var(--border-color)]">
               {[
                 { key: "all", label: t("lessonList.filterAll") },
+                { key: "myCloud", label: t("cloudStudio.myCloudFilter") },
                 { key: "inProgress", label: t("lessonList.filterInProgress") },
                 { key: "completed", label: t("lessonList.filterCompleted") },
               ].map((tab) => (
@@ -347,6 +362,16 @@ export default function LessonList() {
                 </button>
               ))}
             </div>
+
+            {/* Cloud Studio Import Trigger */}
+            <button
+              type="button"
+              onClick={() => (currentUserId ? setStudioOpen(true) : navigate("/login"))}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+            >
+              <CloudUpload className="w-3.5 h-3.5" />
+              <span>{t("cloudStudio.openBtn")}</span>
+            </button>
           </div>
         </div>
 
@@ -471,10 +496,18 @@ export default function LessonList() {
                   {/* Card Body */}
                   <div className="p-5 flex flex-col flex-1">
                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-bold">
-                        {lesson.category || t("lessonList.badgeVideo")}
-                      </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-primary)] font-mono-ipa text-[11px] font-bold">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-bold truncate">
+                          {lesson.category || t("lessonList.badgeVideo")}
+                        </span>
+                        {lesson.visibility === "PRIVATE" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-muted)] text-[10px] font-bold">
+                            <Lock className="w-2.5 h-2.5" />
+                            Private
+                          </span>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-primary)] font-mono-ipa text-[11px] font-bold shrink-0">
                         {lesson.level || "A2"}
                       </span>
                     </div>
@@ -498,6 +531,12 @@ export default function LessonList() {
           </div>
         )}
       </main>
+
+      <CloudStudioModal
+        isOpen={studioOpen}
+        onClose={() => setStudioOpen(false)}
+        onLessonCreated={fetchLessons}
+      />
     </div>
   );
 }

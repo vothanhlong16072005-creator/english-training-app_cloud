@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { getToken } from "../auth/authUtils";
 import { BASE_URL } from "../auth/apiClient";
 import { useTranslation } from "react-i18next";
-import { Mic, Square, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Mic, Square, Loader2, CheckCircle2, AlertTriangle, Zap, Server } from "lucide-react";
 
 export default function Recorder({ sentenceId, onResult }) {
   const [recording, setRecording] = useState(false);
@@ -10,6 +10,7 @@ export default function Recorder({ sentenceId, onResult }) {
   const [result, setResult] = useState(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
+  const [engineMode, setEngineMode] = useState("auto"); // auto | groq_turbo
   const { t } = useTranslation();
 
   const mediaRecorderRef = useRef(null);
@@ -108,6 +109,7 @@ export default function Recorder({ sentenceId, onResult }) {
       const formData = new FormData();
       formData.append("audio", blob, `recording.${ext}`);
       formData.append("sentenceId", sentenceId);
+      formData.append("mode", engineMode);
 
       const res = await fetch(`${BASE_URL}/api/evaluate`, {
         method: "POST",
@@ -158,6 +160,36 @@ export default function Recorder({ sentenceId, onResult }) {
 
   return (
     <div className="w-full flex flex-col items-center">
+      {/* Hybrid Cloud AI Engine Selector */}
+      <div className="mb-3 inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)]">
+        <button
+          type="button"
+          disabled={recording || loading}
+          onClick={() => setEngineMode("auto")}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+            engineMode === "auto"
+              ? "bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <Server className="w-3 h-3 text-[var(--accent-primary)]" />
+          <span>{t("recorder.modeAuto")}</span>
+        </button>
+        <button
+          type="button"
+          disabled={recording || loading}
+          onClick={() => setEngineMode("groq_turbo")}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+            engineMode === "groq_turbo"
+              ? "bg-[var(--surface-bg)] text-[var(--text-primary)] shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          <Zap className="w-3 h-3 text-amber-500" />
+          <span>{t("recorder.modeGroq")}</span>
+        </button>
+      </div>
+
       {/* Studio Record Action */}
       <button
         type="button"
@@ -204,8 +236,8 @@ export default function Recorder({ sentenceId, onResult }) {
       {/* Evaluation Result Card */}
       {result && (
         <div className="mt-5 w-full rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)] p-5 space-y-4">
-          {/* Score Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
+          {/* Score Header + Cloud Provider Telemetry Badge */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-color)]">
             <div className="flex items-center gap-2">
               {result.score >= 80 ? (
                 <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" />
@@ -217,16 +249,36 @@ export default function Recorder({ sentenceId, onResult }) {
               </span>
             </div>
 
-            <div
-              className={`font-mono-ipa text-2xl font-extrabold ${
-                result.score >= 80
-                  ? "text-[var(--status-success)]"
-                  : result.score >= 60
-                    ? "text-[var(--status-warning)]"
-                    : "text-[var(--status-danger)]"
-              }`}
-            >
-              {result.score}/100
+            <div className="flex items-center gap-2.5">
+              {result.providerUsed && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--surface-bg)] border border-[var(--border-color)] text-[11px] font-mono-ipa font-semibold text-[var(--text-secondary)]">
+                  {result.providerUsed === "groq-cloud-whisper" ? (
+                    <Zap className="w-3 h-3 text-amber-500" />
+                  ) : (
+                    <Server className="w-3 h-3 text-[var(--accent-primary)]" />
+                  )}
+                  <span>
+                    {result.failoverTriggered
+                      ? t("recorder.providerFailover")
+                      : result.providerUsed === "groq-cloud-whisper"
+                        ? "Groq Cloud"
+                        : "Render Whisper"}
+                    {result.latencyMs ? ` · ${(result.latencyMs / 1000).toFixed(1)}s` : ""}
+                  </span>
+                </span>
+              )}
+
+              <div
+                className={`font-mono-ipa text-2xl font-extrabold ${
+                  result.score >= 80
+                    ? "text-[var(--status-success)]"
+                    : result.score >= 60
+                      ? "text-[var(--status-warning)]"
+                      : "text-[var(--status-danger)]"
+                }`}
+              >
+                {result.score}/100
+              </div>
             </div>
           </div>
 

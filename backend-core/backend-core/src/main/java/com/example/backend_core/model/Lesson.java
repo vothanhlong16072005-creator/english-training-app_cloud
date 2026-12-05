@@ -37,6 +37,15 @@ public class Lesson {
     @Column(length = 80)
     private String category;
 
+    @Column(name = "owner_id")
+    private Long ownerId;
+
+    @Column(length = 20)
+    private String visibility;
+
+    @Column(name = "source_type", length = 30)
+    private String sourceType;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
     
@@ -111,6 +120,30 @@ public class Lesson {
 
 	public void setCategory(String category) {
 		this.category = category;
+	}
+
+	public Long getOwnerId() {
+		return ownerId;
+	}
+
+	public void setOwnerId(Long ownerId) {
+		this.ownerId = ownerId;
+	}
+
+	public String getVisibility() {
+		return visibility;
+	}
+
+	public void setVisibility(String visibility) {
+		this.visibility = visibility;
+	}
+
+	public String getSourceType() {
+		return sourceType;
+	}
+
+	public void setSourceType(String sourceType) {
+		this.sourceType = sourceType;
 	}
     
     

@@ -12,8 +12,12 @@ import org.junit.jupiter.api.Test;
 import com.example.backend_core.config.seed.LessonContentSeedCatalog;
 import com.example.backend_core.config.seed.VocabularySeedCatalog;
 import com.example.backend_core.model.Evaluation;
+import com.example.backend_core.model.Lesson;
 import com.example.backend_core.model.User;
 import com.example.backend_core.service.AIService;
+import com.example.backend_core.service.CloudAiCircuitBreaker;
+import com.example.backend_core.service.CloudLessonStudioService;
+import com.example.backend_core.service.PronunciationScorer;
 import com.example.backend_core.service.SmartReviewService;
 import com.example.backend_core.service.UserService;
 
@@ -76,6 +80,49 @@ class CoreLogicUnitTest {
         var matched = SmartReviewService.findLatestEvaluationContainingWord(List.of(newer, older), "deployment");
         assertSame(newer, matched);
         assertNull(SmartReviewService.findLatestEvaluationContainingWord(List.of(newer, older), "nonexistent"));
+    }
+
+    @Test
+    void pronunciationScorer_computesExactAndPartialScores() {
+        Map<String, Object> perfect = PronunciationScorer.scoreTranscript("Hello world", "hello, world!");
+        assertEquals(100.0, perfect.get("score"));
+
+        Map<String, Object> partial = PronunciationScorer.scoreTranscript("Good morning Mia", "Good Mia");
+        double partialScore = ((Number) partial.get("score")).doubleValue();
+        assertTrue(partialScore > 40.0 && partialScore < 80.0);
+    }
+
+    @Test
+    void circuitBreaker_transitionsClosedOpenHalfOpenClosed() {
+        CloudAiCircuitBreaker cb = new CloudAiCircuitBreaker(10_000L);
+        assertEquals(CloudAiCircuitBreaker.State.CLOSED, cb.getState());
+        assertTrue(cb.allowPrimaryRequest(1000L));
+
+        cb.recordFailure(1000L);
+        assertEquals(CloudAiCircuitBreaker.State.CLOSED, cb.getState());
+        cb.recordFailure(2000L);
+        assertEquals(CloudAiCircuitBreaker.State.OPEN, cb.getState());
+        assertFalse(cb.allowPrimaryRequest(5000L));
+
+        assertTrue(cb.allowPrimaryRequest(13000L));
+        assertEquals(CloudAiCircuitBreaker.State.HALF_OPEN, cb.getState());
+        cb.recordSuccess();
+        assertEquals(CloudAiCircuitBreaker.State.CLOSED, cb.getState());
+    }
+
+    @Test
+    void cloudStudio_extractsVideoIdsAndEnforcesTenantVisibility() {
+        assertEquals("I_tRSrPru94", CloudLessonStudioService.extractYouTubeVideoId("https://www.youtube.com/watch?v=I_tRSrPru94&t=10s"));
+        assertEquals("bq6GBbh3uhU", CloudLessonStudioService.extractYouTubeVideoId("https://youtu.be/bq6GBbh3uhU?si=abc"));
+        assertNull(CloudLessonStudioService.extractYouTubeVideoId("https://example.com/not-youtube"));
+
+        Lesson privateLesson = new Lesson();
+        privateLesson.setOwnerId(10L);
+        privateLesson.setVisibility("PRIVATE");
+
+        assertTrue(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 10L, false));
+        assertFalse(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 99L, false));
+        assertTrue(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 99L, true));
     }
 }
 

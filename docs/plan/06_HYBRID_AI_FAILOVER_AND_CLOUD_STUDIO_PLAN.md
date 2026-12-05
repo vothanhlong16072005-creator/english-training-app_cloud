@@ -1,5 +1,6 @@
 # Kế Hoạch Kiến Trúc Đám Mây Nâng Cao: Hybrid AI Failover & AI Personal Cloud Studio
 
+> **Trạng thái:** ✅ Đã hoàn tất triển khai cả Phần 1 & Phần 2 (`.\mvnw.cmd test`: 7/7 `CoreLogicUnitTest` PASS; `npm run lint` & `npm run build` PASS).  
 > **Mục tiêu:** Bổ sung 2 trụ cột Cloud Architecture cấp cao vào hệ thống **EnglishMaster** để chứng minh rõ năng lực **High Availability / Fault Tolerance** và **Async Cloud Media Pipeline / Multi-Tenant SaaS** trong buổi bảo vệ học phần Điện toán đám mây.  
 > **Tiêu chuẩn áp dụng:** [DESIGN.md](../../DESIGN.md) · [PRODUCT.md](../../PRODUCT.md) · `ecc-research-first` · `ts-strict-engineering` · `verification-before-completion`
 
@@ -87,3 +88,4 @@ flowchart TB
    - Triển khai `Lesson` fields mới, `LessonIngestJob`, `CloudLessonStudioService`, `CloudStudioController`, bảo mật IDOR trên `LessonController`, chạy `.\mvnw.cmd test`.
 4. **Bước D (AI Personal Cloud Studio — Frontend + Báo cáo):**
    - Xây dựng `CloudStudioModal.jsx` + bộ lọc `My Cloud Lessons` trên `LessonList.jsx`, chạy `npm run lint && npm run build`, cập nhật `docs/BAO_CAO_3_CHUONG.md` & `.agents/memory/ACTIVE_CONTEXT.md`.
+

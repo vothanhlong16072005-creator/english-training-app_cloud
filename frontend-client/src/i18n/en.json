@@ -94,7 +94,10 @@
     "emptyAudio": "Recording was empty or too short. Please try again.",
     "serverError": "AI service is currently busy. Please retry shortly.",
     "uploadError": "Submission error: ",
-    "playbackAudio": "Playback your recording (Cloudinary)"
+    "playbackAudio": "Playback your recording (Cloudinary)",
+    "modeAuto": "Auto Failover (Render ↔ Groq)",
+    "modeGroq": "Groq Cloud Turbo",
+    "providerFailover": "Failover → Groq Cloud"
   },
   "dictation": {
     "sentence": "Sentence {{index}}: ",
@@ -330,5 +333,29 @@
     "errorLoadTopics": "Unable to load topic tracks",
     "errorLoadWords": "Unable to load vocabulary entries",
     "reloadPage": "Reload Page"
+  },
+  "cloudStudio": {
+    "openBtn": "Import YouTube (Cloud Studio)",
+    "myCloudFilter": "My Cloud Lessons",
+    "modalTitle": "AI Personal Cloud Studio",
+    "modalSubtitle": "Async Processing Pipeline · Deduplication Cache · Multi-Tenant",
+    "quotaLabel": "Daily AI import quota remaining:",
+    "urlLabel": "English YouTube URL *",
+    "titleLabel": "Custom Title (Optional)",
+    "titlePlaceholder": "e.g., My favorite TED Talk shadowing...",
+    "visibilityLabel": "Visibility",
+    "private": "Private",
+    "public": "Public",
+    "submitBtn": "Create Cloud Lesson",
+    "submitting": "Submitting job...",
+    "importError": "Failed to submit video import job.",
+    "cacheHitBadge": "Cache Hit (<50ms)",
+    "sentencesReady": "Ready with {{count}} IPA-annotated sentences",
+    "openLessonBtn": "Open Lesson",
+    "status_QUEUED": "Job queued (202 Accepted)...",
+    "status_FETCHING_TRANSCRIPT": "Fetching transcript & Groq AI enrichment...",
+    "status_SAVING": "Persisting to PostgreSQL 16...",
+    "status_COMPLETED": "Cloud lesson is ready!",
+    "status_FAILED": "Video processing failed"
   }
 }
