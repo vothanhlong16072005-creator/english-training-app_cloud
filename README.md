@@ -96,8 +96,9 @@ flowchart LR
 | Document | Description | Link |
 | :--- | :--- | :--- |
 | **3-Chapter Technical Report** | Complete VKU 3-chapter project report with architecture, configs, screenshot guide, and cloud comparison | [`docs/BAO_CAO_3_CHUONG.md`](./docs/BAO_CAO_3_CHUONG.md) |
-| **Executive Summary** | Concise overview of live endpoints and project outcomes | [`docs/BAO_CAO_TOM_TAT_NHANH.md`](./docs/BAO_CAO_TOM_TAT_NHANH.md) |
+| **System Overview & Changelog (Plan 0–6)** | Full system architecture & detailed changelog from Plan 0 through Plan 6 for report & slide handoff | [`docs/TONG_QUAN_HE_THONG_VA_THAY_DOI_PLAN_0_6.md`](./docs/TONG_QUAN_HE_THAY_DOI_PLAN_0_6.md) |
 | **Presentation Outline** | 14-slide defense script and demo walkthrough | [`docs/DAN_Y_SLIDE_THUYET_TRINH.md`](./docs/DAN_Y_SLIDE_THUYET_TRINH.md) |
+| **Team Handoff Guide** | Role-based checklist and 3-minute live demo script | [`docs/HUONG_DAN_BAN_GIAO_NHOM_10.md`](./docs/HUONG_DAN_BAN_GIAO_NHOM_10.md) |
 | **Execution Plans** | Phase-by-phase engineering and UI/Cloud plans | [`docs/plan/00_MASTER_PLAN_AND_ISSUES.md`](./docs/plan/00_MASTER_PLAN_AND_ISSUES.md) |
 
 ---

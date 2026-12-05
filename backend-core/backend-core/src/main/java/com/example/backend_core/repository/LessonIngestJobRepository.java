@@ -11,3 +11,4 @@ public interface LessonIngestJobRepository extends JpaRepository<LessonIngestJob
     long countByUserIdAndCacheHitFalseAndCreatedAtAfter(Long userId, LocalDateTime since);
     List<LessonIngestJob> findTop10ByUserIdOrderByCreatedAtDesc(Long userId);
 }
+

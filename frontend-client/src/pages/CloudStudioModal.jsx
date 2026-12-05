@@ -317,3 +317,4 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
     </div>
   );
 }
+

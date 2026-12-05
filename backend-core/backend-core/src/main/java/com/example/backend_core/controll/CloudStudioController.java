@@ -99,3 +99,4 @@ public class CloudStudioController {
         return ResponseEntity.ok(studioService.getQuotaSummary(user));
     }
 }
+

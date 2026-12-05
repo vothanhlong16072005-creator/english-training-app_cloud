@@ -77,3 +77,4 @@ public class LessonIngestJob {
         updatedAt = LocalDateTime.now();
     }
 }
+

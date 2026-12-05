@@ -37,11 +37,11 @@
 * **Nội dung hiển thị**:
   * **Bản chất**: Ứng dụng đóng vai trò Case Study tạo dữ liệu thực nghiệm, minh chứng log và lỗi thực tế cho bộ cẩm nang triển khai.
   * **Tech Stack**:
-    * **Frontend Client**: React 18, Vite, TailwindCSS, đa ngôn ngữ i18n, Nginx Alpine.
-    * **Backend Core**: Java Spring Boot 3, Java 17, Spring Data JPA, JWT, Google OAuth2.
-    * **AI Engine**: Python FastAPI, Faster-Whisper (nhận diện giọng nói), Levenshtein Distance (soi lỗi phát âm).
-    * **Cloud Database**: Managed PostgreSQL 16 (Render DBaaS).
-    * **Cloud Storage**: Cloudinary Media CDN (lưu ảnh avatar).
+    * **Frontend Client**: React 18, Vite 7, TailwindCSS, `lucide-react`, đa ngôn ngữ EN/VI, Dark/Light mode, Nginx Alpine.
+    * **Backend Core**: Java 17, Spring Boot 4, Spring Data JPA, JWT, Google OAuth2, Circuit Breaker & Async Worker.
+    * **AI Engine**: Python FastAPI, Faster-Whisper (Self-hosted) + Groq Cloud Whisper (`whisper-large-v3-turbo` Failover).
+    * **Cloud Database**: Managed PostgreSQL DBaaS (hỗ trợ truy vấn `JSONB` Lateral Analytics).
+    * **Cloud Storage**: Cloudinary Media CDN (`avatars/`, `covers/`, `pronunciations/`).
 * 🎙️ **Lời thoại gợi ý**: *"Để kiểm chứng bộ hướng dẫn, nhóm xây dựng Case Study là nền tảng English AI Training với đầy đủ tính năng: học từ vựng Flashcard, luyện nói tương tác qua video YouTube và chấm điểm phát âm bằng AI Whisper..."*
 
 ---
@@ -62,12 +62,11 @@
 ### SLIDE 5: GIẢI PHÁP LƯU TRỮ PHI TRẠNG THÁI (STATELESS STORAGE)
 * **Nội dung hiển thị**:
   * **Vấn đề**: File upload cục bộ trên máy chủ đám mây (PaaS) bị mất sau mỗi lần redeploy.
-  * **Giải pháp của Nhóm 10**: Tích hợp dịch vụ đám mây chuyên dụng **Cloudinary Media CDN**.
-  * **Quy trình xử lý**:
-    1. Người dùng upload ảnh đại diện tại giao diện React.
-    2. Backend Spring Boot truyền trực tiếp luồng byte sang Cloudinary API.
-    3. Cloudinary cấp phát URL HTTPS toàn cầu có cơ chế tối ưu hóa hình ảnh tự động.
-    4. Backend chỉ lưu chuỗi URL đó vào bảng `users` trong PostgreSQL.
+  * **Giải pháp của Nhóm 10**: Tích hợp dịch vụ đám mây chuyên dụng **Cloudinary Media CDN (`dstpzjcom`)**.
+  * **3 luồng media thực tế**:
+    1. **Avatar (`avatars/`)** & **Ảnh bìa Profile (`covers/`)**: Tự động crop/tối ưu (`w_300/w_1440, f_auto, q_auto`).
+    2. **Cloud Voice Journal (`pronunciations/`)**: Đẩy file thu âm `.webm` (`resource_type: "video"`) lên CDN để nghe lại giọng mình ngay trên trang chấm điểm và lịch sử luyện tập.
+    3. Backend chỉ lưu URL vào PostgreSQL, đảm bảo 100% Stateless và không tốn dung lượng DBaaS Free Tier.
 * 🎙️ **Lời thoại gợi ý**: *"Để giải quyết bài toán Ephemeral File System, nhóm đã chuyển toàn bộ việc lưu trữ tệp sang Cloudinary CDN, biến Backend thành kiến trúc hoàn toàn Stateless, sẵn sàng cho việc nhân rộng."*
 
 ---
