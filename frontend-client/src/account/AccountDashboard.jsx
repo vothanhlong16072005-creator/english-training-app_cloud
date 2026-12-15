@@ -212,6 +212,17 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
         }
     }, []);
 
+    const handleClearStudiedLessons = () => {
+        localStorage.removeItem("in_progress_lessons");
+        setStudiedLessons([]);
+    };
+
+    const handleRemoveStudiedLesson = (lessonId) => {
+        const next = studiedLessons.filter((item) => String(item.id) !== String(lessonId));
+        localStorage.setItem("in_progress_lessons", JSON.stringify(next));
+        setStudiedLessons(next);
+    };
+
     const statScoreColor = (score, hasData) => {
         if (!hasData) return "text-[var(--text-primary)]";
         if (score >= 85) return "text-emerald-600 dark:text-emerald-400";
@@ -284,7 +295,8 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
                 </div>
             </div>
 
-            {/* User-Created Cloud Studio Lessons Showcase */}
+            {/* User-Created Cloud Studio Lessons Showcase (only shown when user has created lessons) */}
+            {myLessons.length > 0 && (
             <div className="rounded-2xl border p-6 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border-color)]">
                     <div className="flex items-center gap-2">
@@ -302,75 +314,59 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
                             <CloudUpload className="w-3.5 h-3.5" />
                             <span>{t("account.createLessonBtn")}</span>
                         </button>
-                        {myLessons.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={onViewAllMyLessons}
-                                className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
-                            >
-                                {t("account.viewAllLessons")}
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            onClick={onViewAllMyLessons}
+                            className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
+                        >
+                            {t("account.viewAllLessons")}
+                        </button>
                     </div>
                 </div>
 
-                {myLessons.length === 0 ? (
-                    <div className="text-center py-8 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
-                        <p className="text-xs text-[var(--text-muted)] font-medium mb-3">
-                            {t("account.myLessonsEmpty")}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={onOpenStudio}
-                            className="px-4 py-2 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer"
-                        >
-                            {t("account.createLessonBtn")}
-                        </button>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        {myLessons.slice(0, 4).map((lesson) => {
-                            const thumb = getLessonThumb(lesson);
-                            const isAudio = lesson.mediaType === "CLOUDINARY_AUDIO";
-                            const isCloudVideo = lesson.mediaType === "CLOUDINARY_VIDEO";
-                            return (
-                                <div
-                                    key={lesson.id}
-                                    onClick={() => navigate(`/lesson/${lesson.id}`)}
-                                    className="group p-3 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] transition-all flex items-center gap-3.5 cursor-pointer"
-                                >
-                                    <div className="w-24 h-16 rounded-lg overflow-hidden shrink-0 bg-slate-900 flex items-center justify-center relative">
-                                        {thumb ? (
-                                            <img src={thumb} alt={lesson.title} className="w-full h-full object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full bg-gradient-to-br from-[#FFF0F6] to-[#FFC2DC] dark:from-[#3B182E] dark:to-[#181020] flex items-center justify-center text-[var(--accent-primary)]">
-                                                {isAudio ? <Headphones className="w-6 h-6" /> : <Video className="w-6 h-6" />}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 mb-1">
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
-                                                {isAudio ? t("lessonList.badgeCloudAudio") : isCloudVideo ? t("lessonList.badgeCloudVideo") : "YouTube"}
-                                            </span>
-                                            <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">
-                                                {lesson.level || "B1"}
-                                            </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {myLessons.slice(0, 4).map((lesson) => {
+                        const thumb = getLessonThumb(lesson);
+                        const isAudio = lesson.mediaType === "CLOUDINARY_AUDIO";
+                        const isCloudVideo = lesson.mediaType === "CLOUDINARY_VIDEO";
+                        return (
+                            <div
+                                key={lesson.id}
+                                onClick={() => navigate(`/lesson/${lesson.id}`)}
+                                className="group p-3 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] transition-all flex items-center gap-3.5 cursor-pointer"
+                            >
+                                <div className="w-24 h-16 rounded-lg overflow-hidden shrink-0 bg-slate-900 flex items-center justify-center relative">
+                                    {thumb ? (
+                                        <img src={thumb} alt={lesson.title} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-[#FFF0F6] to-[#FFC2DC] dark:from-[#3B182E] dark:to-[#181020] flex items-center justify-center text-[var(--accent-primary)]">
+                                            {isAudio ? <Headphones className="w-6 h-6" /> : <Video className="w-6 h-6" />}
                                         </div>
-                                        <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] truncate">
-                                            {lesson.title}
-                                        </h4>
-                                    </div>
+                                    )}
                                 </div>
-                            );
-                        })}
-                    </div>
-                )}
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                                            {isAudio ? t("lessonList.badgeCloudAudio") : isCloudVideo ? t("lessonList.badgeCloudVideo") : "YouTube"}
+                                        </span>
+                                        <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">
+                                            {lesson.level || "B1"}
+                                        </span>
+                                    </div>
+                                    <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] truncate">
+                                        {lesson.title}
+                                    </h4>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
+            )}
 
             {/* In-Progress Lessons */}
             <div className="rounded-2xl border p-6 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]">
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)] gap-2">
                     <div className="flex items-center gap-2">
                         <svg className="w-4 h-4 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
@@ -379,12 +375,24 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
                             {t("account.inProgressTitle")}
                         </h3>
                     </div>
-                    <button
-                        onClick={() => navigate("/")}
-                        className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
-                    >
-                        {t("account.viewAllLessons")}
-                    </button>
+                    <div className="flex items-center gap-3">
+                        {studiedLessons.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleClearStudiedLessons}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-strong)] hover:border-rose-400 hover:bg-rose-500/10 text-[11px] font-bold text-[var(--text-muted)] hover:text-rose-500 transition-colors cursor-pointer"
+                            >
+                                <Trash2 className="w-3 h-3" />
+                                <span>{t("account.clearListBtn")}</span>
+                            </button>
+                        )}
+                        <button
+                            onClick={() => navigate("/")}
+                            className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
+                        >
+                            {t("account.viewAllLessons")}
+                        </button>
+                    </div>
                 </div>
 
                 {studiedLessons.length === 0 ? (
@@ -401,10 +409,10 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        {studiedLessons.map((l) => (
-                            <div key={l.id} className="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] transition-all flex flex-col justify-between group">
+                        {studiedLessons.slice(0, 4).map((l) => (
+                            <div key={l.id} className="relative p-4 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] transition-all flex flex-col justify-between group">
                                 <div>
-                                    <div className="flex items-center justify-between mb-2">
+                                    <div className="flex items-center justify-between gap-2 mb-2">
                                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                             l.completed
                                                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
@@ -412,9 +420,19 @@ function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMy
                                         }`}>
                                             {l.completed ? t("account.statusDone") : t("account.statusLearning")}
                                         </span>
-                                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                                            {formatDate(l.lastStudiedAt)}
-                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                                                {formatDate(l.lastStudiedAt)}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveStudiedLesson(l.id)}
+                                                title={t("account.removeLessonTooltip")}
+                                                className="p-1 rounded-md text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                                            >
+                                                <X className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
                                     </div>
                                     <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-2">
                                         {l.title}

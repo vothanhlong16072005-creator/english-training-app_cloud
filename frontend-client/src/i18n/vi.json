@@ -247,7 +247,9 @@
     "createLessonBtn": "Tạo bài học mới",
     "practiceBtn": "Luyện ngay",
     "deleteLessonBtn": "Xóa",
-    "deleteLessonConfirm": "Bạn có chắc muốn xóa bài học Cloud này vĩnh viễn không?"
+    "deleteLessonConfirm": "Bạn có chắc muốn xóa bài học Cloud này vĩnh viễn không?",
+    "clearListBtn": "Xóa danh sách",
+    "removeLessonTooltip": "Xóa khỏi danh sách"
   },
   "historyPage": {
     "backHome": "Về trang chủ",

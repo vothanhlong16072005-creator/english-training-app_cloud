@@ -247,7 +247,9 @@
     "createLessonBtn": "Create Cloud Lesson",
     "practiceBtn": "Practice now",
     "deleteLessonBtn": "Delete",
-    "deleteLessonConfirm": "Delete this Cloud lesson permanently?"
+    "deleteLessonConfirm": "Delete this Cloud lesson permanently?",
+    "clearListBtn": "Clear list",
+    "removeLessonTooltip": "Remove from list"
   },
   "historyPage": {
     "backHome": "Back to lessons",

@@ -387,26 +387,37 @@ public class ContentExpansionSeeder {
             return userRepository.save(u);
         });
 
-        // Ensure demo metadata is populated cleanly
+        // Seed rich analytics & personal deck for demo_student and primary reviewer Gmail account
+        seedRichAnalyticsForUser(demoUser);
+
+        userRepository.findByEmail("vothanhlong1704@gmail.com")
+                .or(() -> userRepository.findByUsername("vothanhlong1704@gmail.com"))
+                .ifPresent(this::seedRichAnalyticsForUser);
+    }
+
+    private void seedRichAnalyticsForUser(User targetUser) {
+        if (targetUser == null) {
+            return;
+        }
         boolean profilePatched = false;
-        if (demoUser.getCoverUrl() == null || demoUser.getCoverUrl().isBlank()) {
-            demoUser.setCoverUrl("preset:coral-editorial");
+        if (targetUser.getCoverUrl() == null || targetUser.getCoverUrl().isBlank()) {
+            targetUser.setCoverUrl("preset:coral-editorial");
             profilePatched = true;
         }
-        if (demoUser.getBio() == null || demoUser.getBio().isBlank()) {
-            demoUser.setBio("Cloud Computing student practicing daily English shadowing & pronunciation.");
+        if (targetUser.getBio() == null || targetUser.getBio().isBlank()) {
+            targetUser.setBio("Cloud Computing student practicing daily English shadowing & pronunciation.");
             profilePatched = true;
         }
-        if (demoUser.getDailyGoal() == null) {
-            demoUser.setDailyGoal(10);
+        if (targetUser.getDailyGoal() == null) {
+            targetUser.setDailyGoal(10);
             profilePatched = true;
         }
         if (profilePatched) {
-            demoUser = userRepository.save(demoUser);
+            targetUser = userRepository.save(targetUser);
         }
 
-        // Seed 14 evaluation records spanning the last 7 days if demo_student has no history yet
-        if (evaluationRepository.findByUserIdOrderByCreatedAtDesc(demoUser.getId()).isEmpty()) {
+        // Seed 14 evaluation records spanning the last 7 days if user has no history yet
+        if (evaluationRepository.findByUserIdOrderByCreatedAtDesc(targetUser.getId()).isEmpty()) {
             List<Sentence> allSentences = sentenceRepository.findAll();
             if (!allSentences.isEmpty()) {
                 double[] scores = {64.0, 68.5, 72.0, 71.0, 76.5, 79.0, 82.5, 81.0, 85.0, 88.5, 86.0, 91.0, 93.5, 95.0};
@@ -417,22 +428,24 @@ public class ContentExpansionSeeder {
                 for (int i = 0; i < scores.length; i++) {
                     Sentence sentence = allSentences.get((i * 7) % allSentences.size());
                     Evaluation ev = new Evaluation();
-                    ev.setUser(demoUser);
+                    ev.setUser(targetUser);
                     ev.setSentence(sentence);
                     ev.setExpectedTextSnapshot(sentence.getContent());
                     ev.setTranscript(buildDemoTranscript(sentence.getContent(), scores[i]));
                     ev.setScore(scores[i]);
                     ev.setMistakes(buildDemoMistakesJson(sentence.getContent(), scores[i]));
+                    ev.setProviderUsed(i % 4 == 0 ? "render-whisper" : "groq-cloud-whisper");
+                    ev.setLatencyMs(i % 4 == 0 ? 1840L : 920L + (i * 45L));
                     ev.setCreatedAt(LocalDateTime.now().minusDays(daysAgo[i]).withHour(hoursOffset[i]).withMinute((i * 11) % 55));
                     evaluations.add(ev);
                 }
                 evaluationRepository.saveAll(evaluations);
-                log.info("Seeded {} demo evaluation records for demo_student.", evaluations.size());
+                log.info("Seeded {} demo evaluation records for user {}.", evaluations.size(), targetUser.getUsername());
             }
         }
 
-        // Seed 8 saved personal words for demo_student if empty
-        if (userVocabularyRepository.findByUserIdOrderByCreatedAtDesc(demoUser.getId()).isEmpty()) {
+        // Seed 8 saved personal words if empty
+        if (userVocabularyRepository.findByUserIdOrderByCreatedAtDesc(targetUser.getId()).isEmpty()) {
             List<WordSeed> demoSaved = List.of(
                     new WordSeed("articulate", "/ɑːrˈtɪk.jə.leɪt/", "diễn đạt rõ ràng", "Slow pacing helps you articulate every ending sound.", ""),
                     new WordSeed("latency", "/ˈleɪ.tən.si/", "độ trễ", "Low network latency makes voice feedback feel instant.", ""),
@@ -446,7 +459,7 @@ public class ContentExpansionSeeder {
             List<UserVocabulary> deck = new ArrayList<>();
             for (WordSeed ws : demoSaved) {
                 UserVocabulary uv = new UserVocabulary();
-                uv.setUser(demoUser);
+                uv.setUser(targetUser);
                 uv.setWord(ws.word());
                 uv.setIpa(ws.ipa());
                 uv.setTranslation(ws.translation());
@@ -454,7 +467,7 @@ public class ContentExpansionSeeder {
                 deck.add(uv);
             }
             userVocabularyRepository.saveAll(deck);
-            log.info("Seeded {} personal deck words for demo_student.", deck.size());
+            log.info("Seeded {} personal deck words for user {}.", deck.size(), targetUser.getUsername());
         }
     }
 
