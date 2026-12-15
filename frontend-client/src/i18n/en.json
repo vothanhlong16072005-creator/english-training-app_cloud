@@ -156,6 +156,7 @@
     "tabs": {
       "overview": "Overview",
       "analytics": "Analytics",
+      "myLessons": "My Cloud Lessons",
       "history": "Speaking History",
       "saved": "Saved Words"
     },
@@ -223,7 +224,30 @@
       "missedCount": "{{count}} misses",
       "listenWord": "Listen",
       "practiceLesson": "Practice lesson"
-    }
+    },
+    "inProgressTitle": "Lessons in progress",
+    "viewAllLessons": "View all lessons →",
+    "noStudiedLessons": "No lessons in your study list yet. Start your first lesson now!",
+    "exploreLessons": "Explore lessons",
+    "statusDone": "Completed",
+    "statusLearning": "In progress",
+    "continueLearning": "Continue learning",
+    "avatarHint": "Hover over photo to change your avatar",
+    "changeAvatar": "Change",
+    "avatarOnlyImage": "Only image files (jpg, png, webp...) are supported",
+    "avatarMaxSize": "Avatar max size is 10MB",
+    "coverOnlyImage": "Only image files (jpg, png, webp...) are supported",
+    "coverMaxSize": "Cover image max size is 8MB",
+    "sessionExpired": "Your cloud session has expired or the server updated. Please log out and sign in again.",
+    "reloginBtn": "Sign in again",
+    "pronounceTooltip": "Listen to pronunciation",
+    "myLessonsTitle": "My Created Cloud Lessons",
+    "myLessonsSubtitle": "Videos and audio tracks you imported from YouTube or uploaded to Cloudinary CDN",
+    "myLessonsEmpty": "You haven't created any custom Cloud Studio lessons yet.",
+    "createLessonBtn": "Create Cloud Lesson",
+    "practiceBtn": "Practice now",
+    "deleteLessonBtn": "Delete",
+    "deleteLessonConfirm": "Delete this Cloud lesson permanently?"
   },
   "historyPage": {
     "backHome": "Back to lessons",
@@ -374,6 +398,10 @@
     "status_FAILED": "Video processing failed",
     "transcriptToggle": "Paste YouTube Transcript / English Script (Optional · Recommended for 10+ min videos)",
     "transcriptHint": "Long videos are capped at the first 60 sentences for fast cloud processing. On YouTube, open 'Show transcript', copy & paste below to bypass YouTube cloud IP blocks.",
-    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture..."
+    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture...",
+    "bannerBadge": "AI Personal Cloud Studio · Cloudinary CDN + Groq AI",
+    "bannerTitle": "Turn any YouTube video or local Video/Audio into a speaking lesson",
+    "bannerDesc": "Upload your own MP4/MP3/M4A (≤ 20MB, ~3–5 min) or paste a YouTube link. Automatically synced to Cloudinary CDN with timestamps, IPA, and Vietnamese meaning.",
+    "bannerCta": "Create Lesson (YouTube / Upload)"
   }
 }

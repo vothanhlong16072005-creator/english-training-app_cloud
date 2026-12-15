@@ -170,6 +170,23 @@ class CoreLogicUnitTest {
         assertEquals("What do you do on weekends?", parsed.get(1).get("content"));
         assertEquals("Thanks for listening.", parsed.get(2).get("content"));
 
+        String youtubeA11yCopied = """
+                0:000 giâyHi everyone, it's Jessica here.
+                0:033 giâyWelcome back to another episode of Five Minute English Practice.
+                0:1010 giâyworkday.
+                1:051 phút, 5 giâyHello world.
+                """;
+        var cleanedA11y = CloudLessonWorker.parseRawTranscript(youtubeA11yCopied);
+        assertEquals(4, cleanedA11y.size());
+        assertEquals("Hi everyone, it's Jessica here.", cleanedA11y.get(0).get("content"));
+        assertEquals(0.0, cleanedA11y.get(0).get("start_time"));
+        assertEquals("Welcome back to another episode of Five Minute English Practice.", cleanedA11y.get(1).get("content"));
+        assertEquals(3.0, cleanedA11y.get(1).get("start_time"));
+        assertEquals("workday.", cleanedA11y.get(2).get("content"));
+        assertEquals(10.0, cleanedA11y.get(2).get("start_time"));
+        assertEquals("Hello world.", cleanedA11y.get(3).get("content"));
+        assertEquals(65.0, cleanedA11y.get(3).get("start_time"));
+
         String verboseJson = """
                 {
                   "text": "Hello cloud. Let's learn.",

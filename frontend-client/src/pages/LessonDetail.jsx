@@ -43,6 +43,7 @@ export default function LessonDetail() {
   const playerRef = useRef(null);
   const htmlMediaRef = useRef(null);
   const intervalRef = useRef(null);
+  const transcriptListRef = useRef(null);
   const activeSentenceRef = useRef(null);
   const lastStoppedId = useRef(null);
 
@@ -210,8 +211,22 @@ export default function LessonDetail() {
     }
   }, [currentTime, isLooping, activeSentenceId, sentences, seekAndPlay]);
 
+  // Scroll only inside the transcript container so the outer page never jumps
   useEffect(() => {
-    activeSentenceRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const container = transcriptListRef.current;
+    const item = activeSentenceRef.current;
+    if (!container || !item) return;
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const targetTop =
+      container.scrollTop +
+      (itemRect.top - containerRect.top) -
+      containerRect.height / 2 +
+      itemRect.height / 2;
+    container.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: "smooth",
+    });
   }, [activeSentenceId]);
 
   const activeSentenceData = sentences.find((s) => s.id === activeSentenceId) || sentences[0];
@@ -457,7 +472,7 @@ export default function LessonDetail() {
             </div>
 
             {/* Sentences Scroll Stream */}
-            <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 max-h-[600px] lg:max-h-none">
+            <div ref={transcriptListRef} className="flex-1 overflow-y-auto pr-1 space-y-2.5 max-h-[600px] lg:max-h-none">
               {sentences.length === 0 ? (
                 <div className="editorial-card rounded-xl p-8 text-center text-sm text-[var(--text-muted)]">
                   {t("lesson.loadingData")}

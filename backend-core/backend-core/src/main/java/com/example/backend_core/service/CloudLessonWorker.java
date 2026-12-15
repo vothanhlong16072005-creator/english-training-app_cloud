@@ -53,6 +53,9 @@ public class CloudLessonWorker {
     private static final String GROQ_ENRICH_MODEL = "llama-3.1-8b-instant";
     private static final String GROQ_WHISPER_MODEL = "whisper-large-v3-turbo";
 
+    private static final Pattern YT_A11Y_TS = Pattern.compile(
+            "^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})(?:\\s*\\d+\\s*(?:giờ|phút|giây|hours?|minutes?|seconds?)(?:\\s*,?\\s*\\d+\\s*(?:giờ|phút|giây|hours?|minutes?|seconds?))*)\\s*(.*)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern STANDALONE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s*$");
     private static final Pattern INLINE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s+(.+?)\\s*$");
     private static final Pattern CHAPTER_HEADER = Pattern.compile(
@@ -292,6 +295,14 @@ public class CloudLessonWorker {
         for (String rawLine : lines) {
             String line = rawLine.trim();
             if (line.isEmpty() || CHAPTER_HEADER.matcher(line).matches()) {
+                continue;
+            }
+
+            Matcher a11y = YT_A11Y_TS.matcher(line);
+            if (a11y.matches()) {
+                sawTimestamp = true;
+                timeAnchors.add(new double[] { parseTimestampSeconds(a11y.group(1)) });
+                segmentTexts.add(new StringBuilder(a11y.group(2).trim()));
                 continue;
             }
 

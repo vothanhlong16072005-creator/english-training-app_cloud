@@ -3,7 +3,22 @@ import { useNavigate } from "react-router-dom";
 import { api, BASE_URL } from "../auth/apiClient";
 import { getUser, logout } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
-import { BarChart3, Camera, Check, Pencil, Sparkles, X } from "lucide-react";
+import {
+    BarChart3,
+    Camera,
+    Check,
+    CloudUpload,
+    Globe,
+    Headphones,
+    Lock,
+    Pencil,
+    Play,
+    Sparkles,
+    Trash2,
+    Video,
+    X,
+} from "lucide-react";
+import CloudStudioModal from "../pages/CloudStudioModal";
 import ProfileAnalyticsCharts from "./ProfileAnalyticsCharts";
 import WeakWordsHeatmap from "./WeakWordsHeatmap";
 
@@ -68,8 +83,17 @@ function formatDate(str) {
     return new Date(str).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+function getLessonThumb(lesson) {
+    if (lesson?.mediaType === "CLOUDINARY_AUDIO") return null;
+    if (lesson?.mediaType === "CLOUDINARY_VIDEO") return lesson.thumbnailUrl || null;
+    const vid = lesson?.videoId && lesson.videoId.length === 11
+        ? lesson.videoId
+        : lesson?.youtubeUrl?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/)?.[1];
+    return vid ? `https://img.youtube.com/vi/${vid}/hqdefault.jpg` : null;
+}
+
 // ─── Avatar có nút upload (Profile Header) ────────────────────────────────────
-function UploadableAvatar({ user, onUploadSuccess }) {
+function UploadableAvatar({ user, onUploadSuccess, t }) {
     const fileRef = useRef(null);
     const [uploading, setUploading] = useState(false);
     const [preview, setPreview] = useState(user?.avatarUrl || null);
@@ -80,11 +104,11 @@ function UploadableAvatar({ user, onUploadSuccess }) {
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
-            setError("Chỉ chấp nhận file ảnh (jpg, png, webp...)");
+            setError(t("account.avatarOnlyImage"));
             return;
         }
         if (file.size > 10 * 1024 * 1024) {
-            setError("Ảnh tối đa 10MB");
+            setError(t("account.avatarMaxSize"));
             return;
         }
 
@@ -155,7 +179,7 @@ function UploadableAvatar({ user, onUploadSuccess }) {
                     </svg>
                 )}
                 <span className="text-white text-[10px] font-bold uppercase tracking-wider">
-                    {uploading ? "..." : "Đổi ảnh"}
+                    {uploading ? "..." : t("account.changeAvatar")}
                 </span>
             </button>
 
@@ -171,7 +195,7 @@ function UploadableAvatar({ user, onUploadSuccess }) {
 }
 
 // ─── Tab 1: Tổng Quan ─────────────────────────────────────────────────────────
-function OverviewTab({ history, savedWords, t }) {
+function OverviewTab({ history, savedWords, myLessons, onOpenStudio, onViewAllMyLessons, t }) {
     const navigate = useNavigate();
     const hasHistory = history.length > 0;
     const avgScore = hasHistory ? Math.round(history.reduce((s, h) => s + h.score, 0) / history.length) : 0;
@@ -260,6 +284,90 @@ function OverviewTab({ history, savedWords, t }) {
                 </div>
             </div>
 
+            {/* User-Created Cloud Studio Lessons Showcase */}
+            <div className="rounded-2xl border p-6 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border-color)]">
+                    <div className="flex items-center gap-2">
+                        <CloudUpload className="w-4 h-4 text-[var(--accent-primary)]" />
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            {t("account.myLessonsTitle")} ({myLessons.length})
+                        </h3>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={onOpenStudio}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold cursor-pointer"
+                        >
+                            <CloudUpload className="w-3.5 h-3.5" />
+                            <span>{t("account.createLessonBtn")}</span>
+                        </button>
+                        {myLessons.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={onViewAllMyLessons}
+                                className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
+                            >
+                                {t("account.viewAllLessons")}
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {myLessons.length === 0 ? (
+                    <div className="text-center py-8 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
+                        <p className="text-xs text-[var(--text-muted)] font-medium mb-3">
+                            {t("account.myLessonsEmpty")}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={onOpenStudio}
+                            className="px-4 py-2 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer"
+                        >
+                            {t("account.createLessonBtn")}
+                        </button>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {myLessons.slice(0, 4).map((lesson) => {
+                            const thumb = getLessonThumb(lesson);
+                            const isAudio = lesson.mediaType === "CLOUDINARY_AUDIO";
+                            const isCloudVideo = lesson.mediaType === "CLOUDINARY_VIDEO";
+                            return (
+                                <div
+                                    key={lesson.id}
+                                    onClick={() => navigate(`/lesson/${lesson.id}`)}
+                                    className="group p-3 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] hover:border-[var(--accent-border)] transition-all flex items-center gap-3.5 cursor-pointer"
+                                >
+                                    <div className="w-24 h-16 rounded-lg overflow-hidden shrink-0 bg-slate-900 flex items-center justify-center relative">
+                                        {thumb ? (
+                                            <img src={thumb} alt={lesson.title} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full bg-gradient-to-br from-[#FFF0F6] to-[#FFC2DC] dark:from-[#3B182E] dark:to-[#181020] flex items-center justify-center text-[var(--accent-primary)]">
+                                                {isAudio ? <Headphones className="w-6 h-6" /> : <Video className="w-6 h-6" />}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 mb-1">
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                                                {isAudio ? t("lessonList.badgeCloudAudio") : isCloudVideo ? t("lessonList.badgeCloudVideo") : "YouTube"}
+                                            </span>
+                                            <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">
+                                                {lesson.level || "B1"}
+                                            </span>
+                                        </div>
+                                        <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] truncate">
+                                            {lesson.title}
+                                        </h4>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
             {/* In-Progress Lessons */}
             <div className="rounded-2xl border p-6 shadow-sm bg-[var(--surface-bg)] border-[var(--border-color)]">
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--border-color)]">
@@ -268,27 +376,27 @@ function OverviewTab({ history, savedWords, t }) {
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
                         </svg>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Bài học đang rèn luyện
+                            {t("account.inProgressTitle")}
                         </h3>
                     </div>
                     <button
                         onClick={() => navigate("/")}
                         className="text-xs font-bold text-[var(--accent-primary)] hover:underline cursor-pointer"
                     >
-                        Xem tất cả bài học →
+                        {t("account.viewAllLessons")}
                     </button>
                 </div>
 
                 {studiedLessons.length === 0 ? (
                     <div className="text-center py-8 rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]">
                         <p className="text-xs text-[var(--text-muted)] font-medium mb-3">
-                            Chưa có bài học nào trong danh sách. Bắt đầu bài học đầu tiên ngay!
+                            {t("account.noStudiedLessons")}
                         </p>
                         <button
                             onClick={() => navigate("/")}
                             className="px-4 py-2 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer"
                         >
-                            Khám phá bài học
+                            {t("account.exploreLessons")}
                         </button>
                     </div>
                 ) : (
@@ -302,7 +410,7 @@ function OverviewTab({ history, savedWords, t }) {
                                                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                                                 : "bg-[var(--accent-soft)] text-[var(--accent-primary)] border-[var(--accent-border)]"
                                         }`}>
-                                            {l.completed ? "Đã xong clip" : "Đang học"}
+                                            {l.completed ? t("account.statusDone") : t("account.statusLearning")}
                                         </span>
                                         <span className="text-[11px] font-mono text-[var(--text-muted)]">
                                             {formatDate(l.lastStudiedAt)}
@@ -316,7 +424,7 @@ function OverviewTab({ history, savedWords, t }) {
                                     onClick={() => navigate(`/lesson/${l.id}`)}
                                     className="mt-3.5 w-full py-2 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                    Tiếp tục học
+                                    {t("account.continueLearning")}
                                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                                     </svg>
@@ -759,7 +867,7 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
                                 <button
                                     onClick={() => playAudio(vocab.word)}
                                     className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
-                                    title="Nghe phát âm"
+                                    title={t("account.pronounceTooltip")}
                                 >
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.414 0-.75-.336-.75-.75V8.25c0-.414.336-.75.75-.75h2.24z" />
@@ -786,6 +894,157 @@ function SavedVocabTab({ words, loading, onDelete, t }) {
     );
 }
 
+// ─── Tab: Bài học Cloud của tôi ─────────────────────────────────────────────
+function MyLessonsTab({ lessons, loading, onOpenStudio, onDeleteLesson, t }) {
+    const navigate = useNavigate();
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center py-20 text-[var(--text-muted)]">
+                <div className="animate-spin h-6 w-6 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full mr-2" />
+                <span className="text-xs font-mono uppercase tracking-wider">{t("lessonList.loading")}</span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-5">
+            <div className="rounded-2xl border p-5 bg-[var(--surface-bg)] border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 className="text-base font-extrabold text-[var(--text-primary)]">
+                        {t("account.myLessonsTitle")}
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        {t("account.myLessonsSubtitle")}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={onOpenStudio}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+                >
+                    <CloudUpload className="w-4 h-4" />
+                    <span>{t("account.createLessonBtn")}</span>
+                </button>
+            </div>
+
+            {lessons.length === 0 ? (
+                <div className="text-center py-16 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)] p-8">
+                    <p className="text-sm font-semibold text-[var(--text-muted)] mb-4">
+                        {t("account.myLessonsEmpty")}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={onOpenStudio}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm cursor-pointer"
+                    >
+                        <CloudUpload className="w-4 h-4" />
+                        <span>{t("account.createLessonBtn")}</span>
+                    </button>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {lessons.map((lesson) => {
+                        const thumb = getLessonThumb(lesson);
+                        const isAudio = lesson.mediaType === "CLOUDINARY_AUDIO";
+                        const isCloudVideo = lesson.mediaType === "CLOUDINARY_VIDEO";
+                        return (
+                            <div
+                                key={lesson.id}
+                                className="rounded-2xl border border-[var(--border-color)] bg-[var(--surface-bg)] overflow-hidden shadow-xs hover:border-[var(--accent-border)] transition-all flex flex-col"
+                            >
+                                <div
+                                    onClick={() => navigate(`/lesson/${lesson.id}`)}
+                                    className="relative aspect-video bg-slate-900 overflow-hidden cursor-pointer group"
+                                >
+                                    {thumb ? (
+                                        <img
+                                            src={thumb}
+                                            alt={lesson.title}
+                                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-[#FFF0F6] via-[#FFE0EE] to-[#FFD1E6] dark:from-[#261220] dark:via-[#3B182E] dark:to-[#181020] flex flex-col items-center justify-center gap-2">
+                                            <div className="w-12 h-12 rounded-2xl bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] flex items-center justify-center shadow-sm">
+                                                {isAudio ? <Headphones className="w-6 h-6" /> : <Video className="w-6 h-6" />}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="absolute inset-0 bg-black/15 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                                        <div className="w-11 h-11 rounded-full bg-white/95 text-[#121117] flex items-center justify-center shadow-lg opacity-90 group-hover:scale-110 transition-transform">
+                                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                                        </div>
+                                    </div>
+                                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#121117]/80 text-white text-[11px] font-bold backdrop-blur-sm">
+                                            {isAudio ? (
+                                                <Headphones className="w-3 h-3 text-[#FF85B3]" />
+                                            ) : (
+                                                <Video className="w-3 h-3 text-[#FF85B3]" />
+                                            )}
+                                            <span>
+                                                {isAudio
+                                                    ? t("lessonList.badgeCloudAudio")
+                                                    : isCloudVideo
+                                                      ? t("lessonList.badgeCloudVideo")
+                                                      : "YouTube"}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div className="absolute top-3 right-3">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#121117]/80 text-white text-[10px] font-bold backdrop-blur-sm">
+                                            {lesson.visibility === "PRIVATE" ? (
+                                                <Lock className="w-2.5 h-2.5 text-[#FF85B3]" />
+                                            ) : (
+                                                <Globe className="w-2.5 h-2.5 text-emerald-400" />
+                                            )}
+                                            <span>{lesson.visibility || "PRIVATE"}</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                                    <div>
+                                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                                                {lesson.category || "Cloud Studio"}
+                                            </span>
+                                            <span className="text-[11px] font-mono font-bold text-[var(--text-muted)]">
+                                                {lesson.level || "B1"}
+                                            </span>
+                                        </div>
+                                        <h4 className="text-sm font-bold text-[var(--text-primary)] line-clamp-2">
+                                            {lesson.title}
+                                        </h4>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-color)]">
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/lesson/${lesson.id}`)}
+                                            className="flex-1 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold cursor-pointer"
+                                        >
+                                            {t("account.practiceBtn")}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => onDeleteLesson(lesson.id)}
+                                            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[var(--border-strong)] hover:border-rose-400 hover:bg-rose-500/10 text-[var(--text-secondary)] hover:text-rose-600 text-xs font-bold cursor-pointer"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>{t("account.deleteLessonBtn")}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
 // ─── Main: AccountDashboard ───────────────────────────────────────────────────
 export default function AccountDashboard() {
     const navigate = useNavigate();
@@ -799,6 +1058,9 @@ export default function AccountDashboard() {
     const [historyError, setHistoryError] = useState("");
     const [savedWords, setSavedWords] = useState([]);
     const [vocabLoading, setVocabLoading] = useState(true);
+    const [myLessons, setMyLessons] = useState([]);
+    const [myLessonsLoading, setMyLessonsLoading] = useState(true);
+    const [studioOpen, setStudioOpen] = useState(false);
     const [authExpired, setAuthExpired] = useState(false);
 
     // Cover & Profile editing state
@@ -825,8 +1087,27 @@ export default function AccountDashboard() {
         });
     };
 
+    const fetchMyLessons = useCallback(() => {
+        if (!userId) return;
+        setMyLessonsLoading(true);
+        api.get("/api/lessons")
+            .then((res) => (res.ok ? res.json() : []))
+            .then((data) => {
+                if (Array.isArray(data)) {
+                    const owned = data
+                        .filter((l) => String(l.ownerId) === String(userId))
+                        .sort((a, b) => (b.id || 0) - (a.id || 0));
+                    setMyLessons(owned);
+                }
+            })
+            .catch(() => {})
+            .finally(() => setMyLessonsLoading(false));
+    }, [userId]);
+
     useEffect(() => {
         if (!userId) { navigate("/login"); return; }
+
+        fetchMyLessons();
 
         api.get("/api/users/me")
             .then((res) => (res.ok ? res.json() : null))
@@ -873,12 +1154,18 @@ export default function AccountDashboard() {
             .then(data => { if (Array.isArray(data)) setSavedWords(data); })
             .catch(() => {})
             .finally(() => setVocabLoading(false));
-    }, [userId, navigate, t]);
+    }, [userId, navigate, t, fetchMyLessons]);
 
     const handleDeleteWord = useCallback(async (id) => {
         if (!window.confirm(t("account.deleteConfirm"))) return;
         const res = await api.delete(`/api/user-vocabulary/${id}`);
         if (res.ok) setSavedWords(prev => prev.filter(w => w.id !== id));
+    }, [t]);
+
+    const handleDeleteLesson = useCallback(async (lessonId) => {
+        if (!window.confirm(t("account.deleteLessonConfirm"))) return;
+        const res = await api.delete(`/api/lessons/${lessonId}`);
+        if (res.ok) setMyLessons((prev) => prev.filter((l) => l.id !== lessonId));
     }, [t]);
 
     const handleAvatarUploaded = (newAvatarUrl) => {
@@ -890,11 +1177,11 @@ export default function AccountDashboard() {
         if (!file) return;
         setCoverError("");
         if (!file.type.startsWith("image/")) {
-            setCoverError("Chỉ chấp nhận file ảnh (jpg, png, webp...)");
+            setCoverError(t("account.coverOnlyImage"));
             return;
         }
         if (file.size > 8 * 1024 * 1024) {
-            setCoverError("Ảnh bìa tối đa 8MB");
+            setCoverError(t("account.coverMaxSize"));
             return;
         }
         setUploadingCover(true);
@@ -979,14 +1266,14 @@ export default function AccountDashboard() {
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                             </svg>
                             <p className="text-xs sm:text-sm font-semibold text-amber-600 dark:text-amber-400">
-                                Phiên đăng nhập đám mây đã hết hạn hoặc máy chủ đã được cập nhật. Vui lòng đăng xuất và đăng nhập lại!
+                                {t("account.sessionExpired")}
                             </p>
                         </div>
                         <button
                             onClick={() => { logout(); navigate("/login"); }}
                             className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer shrink-0"
                         >
-                            Đăng nhập lại
+                            {t("account.reloginBtn")}
                         </button>
                     </div>
                 )}
@@ -1093,7 +1380,7 @@ export default function AccountDashboard() {
                     {/* Avatar pulls above cover seam cleanly; name & email remain strictly inside white/surface area */}
                     <div className="px-6 pb-6 sm:px-8 sm:pb-7 flex flex-col sm:flex-row items-center sm:items-end gap-5">
                         <div className="-mt-12 sm:-mt-14 relative z-10 shrink-0 rounded-2xl ring-4 ring-[var(--surface-bg)] bg-[var(--surface-bg)]">
-                            <UploadableAvatar user={user} onUploadSuccess={handleAvatarUploaded} />
+                            <UploadableAvatar user={user} onUploadSuccess={handleAvatarUploaded} t={t} />
                         </div>
 
                         <div className="flex-1 min-w-0 text-center sm:text-left pt-1 sm:pt-3">
@@ -1112,7 +1399,7 @@ export default function AccountDashboard() {
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                Di chuột vào ảnh để thay đổi ảnh đại diện
+                                {t("account.avatarHint")}
                             </p>
                         </div>
 
@@ -1228,6 +1515,23 @@ export default function AccountDashboard() {
                     </button>
 
                     <button
+                        onClick={() => setActiveTab("myLessons")}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                            activeTab === "myLessons"
+                                ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                    >
+                        <CloudUpload className="w-4 h-4 shrink-0" />
+                        <span>{t("account.tabs.myLessons")}</span>
+                        {myLessons.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/15">
+                                {myLessons.length}
+                            </span>
+                        )}
+                    </button>
+
+                    <button
                         onClick={() => setActiveTab("history")}
                         className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
                             activeTab === "history"
@@ -1259,7 +1563,23 @@ export default function AccountDashboard() {
                 {/* Tab Content */}
                 <div>
                     {activeTab === "overview" && (
-                        <OverviewTab history={history} savedWords={savedWords} t={t} />
+                        <OverviewTab
+                            history={history}
+                            savedWords={savedWords}
+                            myLessons={myLessons}
+                            onOpenStudio={() => setStudioOpen(true)}
+                            onViewAllMyLessons={() => setActiveTab("myLessons")}
+                            t={t}
+                        />
+                    )}
+                    {activeTab === "myLessons" && (
+                        <MyLessonsTab
+                            lessons={myLessons}
+                            loading={myLessonsLoading}
+                            onOpenStudio={() => setStudioOpen(true)}
+                            onDeleteLesson={handleDeleteLesson}
+                            t={t}
+                        />
                     )}
                     {activeTab === "analytics" && (
                         <>
@@ -1288,6 +1608,12 @@ export default function AccountDashboard() {
                     )}
                 </div>
             </div>
+
+            <CloudStudioModal
+                isOpen={studioOpen}
+                onClose={() => setStudioOpen(false)}
+                onLessonCreated={fetchMyLessons}
+            />
         </div>
     );
 }

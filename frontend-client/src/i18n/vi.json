@@ -156,6 +156,7 @@
     "tabs": {
       "overview": "Tổng quan",
       "analytics": "Biểu đồ thống kê",
+      "myLessons": "Bài học của tôi",
       "history": "Lịch sử luyện nói",
       "saved": "Từ đã lưu"
     },
@@ -223,7 +224,30 @@
       "missedCount": "Sai {{count}} lần",
       "listenWord": "Nghe mẫu",
       "practiceLesson": "Luyện lại bài"
-    }
+    },
+    "inProgressTitle": "Bài học đang rèn luyện",
+    "viewAllLessons": "Xem tất cả bài học →",
+    "noStudiedLessons": "Chưa có bài học nào trong danh sách. Bắt đầu bài học đầu tiên ngay!",
+    "exploreLessons": "Khám phá bài học",
+    "statusDone": "Đã xong clip",
+    "statusLearning": "Đang học",
+    "continueLearning": "Tiếp tục học",
+    "avatarHint": "Di chuột vào ảnh để thay đổi ảnh đại diện",
+    "changeAvatar": "Đổi ảnh",
+    "avatarOnlyImage": "Chỉ chấp nhận file ảnh (jpg, png, webp...)",
+    "avatarMaxSize": "Ảnh tối đa 10MB",
+    "coverOnlyImage": "Chỉ chấp nhận file ảnh (jpg, png, webp...)",
+    "coverMaxSize": "Ảnh bìa tối đa 8MB",
+    "sessionExpired": "Phiên đăng nhập đám mây đã hết hạn hoặc máy chủ đã được cập nhật. Vui lòng đăng xuất và đăng nhập lại!",
+    "reloginBtn": "Đăng nhập lại",
+    "pronounceTooltip": "Nghe phát âm",
+    "myLessonsTitle": "Bài học Cloud tôi đã tạo",
+    "myLessonsSubtitle": "Các bài học từ YouTube hoặc Video/Audio tải lên Cloudinary CDN của bạn",
+    "myLessonsEmpty": "Bạn chưa tạo bài học nào trong AI Personal Cloud Studio.",
+    "createLessonBtn": "Tạo bài học mới",
+    "practiceBtn": "Luyện ngay",
+    "deleteLessonBtn": "Xóa",
+    "deleteLessonConfirm": "Bạn có chắc muốn xóa bài học Cloud này vĩnh viễn không?"
   },
   "historyPage": {
     "backHome": "Về trang chủ",
@@ -374,6 +398,10 @@
     "status_FAILED": "Xử lý video thất bại",
     "transcriptToggle": "Dán phụ đề YouTube / Script tiếng Anh (Tùy chọn · Khuyên dùng cho video > 10 phút)",
     "transcriptHint": "Video dài tự động giới hạn 60 câu đầu để xử lý nhanh trên Cloud. Trên YouTube, bấm 'Hiện bản chép lời' (Show transcript) rồi copy dán vào đây nếu YouTube chặn IP server Cloud.",
-    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture..."
+    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture...",
+    "bannerBadge": "AI Personal Cloud Studio · Cloudinary CDN + Groq AI",
+    "bannerTitle": "Tự tạo bài học từ video YouTube hoặc file Video/Audio trong máy",
+    "bannerDesc": "Tải lên file MP4/MP3/M4A (≤ 20MB, ~3–5 phút) hoặc gắn link YouTube. Tự động lưu Cloudinary CDN và bóc băng chuẩn IPA + dịch Việt bằng Groq AI.",
+    "bannerCta": "Tạo bài học (YouTube / Tải file)"
   }
 }

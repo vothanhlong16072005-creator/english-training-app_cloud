@@ -318,6 +318,36 @@ export default function LessonList() {
           3. LESSON CATALOG SECTION
          ===================================================================== */}
       <main id="lesson-catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        {/* Prominent AI Personal Cloud Studio Callout Banner */}
+        <div className="mb-8 rounded-2xl border border-[var(--banner-border)] bg-gradient-to-r from-[#FFF0F6] via-white to-[#FFE4F0] dark:from-[#2A1121] dark:via-[#171222] dark:to-[#121826] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-start gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] flex items-center justify-center shrink-0 shadow-xs">
+              <CloudUpload className="w-6 h-6" />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-border)] text-[11px] font-bold">
+                <Sparkles className="w-3 h-3" />
+                {t("cloudStudio.bannerBadge")}
+              </span>
+              <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                {t("cloudStudio.bannerTitle")}
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+                {t("cloudStudio.bannerDesc")}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => (currentUserId ? setStudioOpen(true) : navigate("/login"))}
+            className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-sm font-extrabold shadow-md hover:shadow-lg transition-all active:scale-[0.99] cursor-pointer shrink-0"
+          >
+            <CloudUpload className="w-5 h-5" />
+            <span>{t("cloudStudio.bannerCta")}</span>
+          </button>
+        </div>
+
         {/* Header + Search + Filters */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div>
@@ -364,16 +394,6 @@ export default function LessonList() {
                 </button>
               ))}
             </div>
-
-            {/* Cloud Studio Import Trigger */}
-            <button
-              type="button"
-              onClick={() => (currentUserId ? setStudioOpen(true) : navigate("/login"))}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
-            >
-              <CloudUpload className="w-3.5 h-3.5" />
-              <span>{t("cloudStudio.openBtn")}</span>
-            </button>
           </div>
         </div>
 
