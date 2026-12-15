@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -29,6 +30,7 @@ public class AIService {
     private static final String GROQ_WHISPER_MODEL = "whisper-large-v3-turbo";
 
     private final RestTemplate restTemplate;
+    private final RestTemplate primaryAiRestTemplate;
     private final CloudAiCircuitBreaker circuitBreaker;
 
     @Value("${ai.service.url:${AI_SERVICE_URL:http://localhost:8000}}")
@@ -38,13 +40,22 @@ public class AIService {
     private String groqApiKey;
 
     @Autowired
-    public AIService(RestTemplate restTemplate, CloudAiCircuitBreaker circuitBreaker) {
+    public AIService(
+            RestTemplate restTemplate,
+            @Qualifier("primaryAiRestTemplate") RestTemplate primaryAiRestTemplate,
+            CloudAiCircuitBreaker circuitBreaker
+    ) {
         this.restTemplate = restTemplate;
+        this.primaryAiRestTemplate = primaryAiRestTemplate;
         this.circuitBreaker = circuitBreaker;
     }
 
+    public AIService(RestTemplate restTemplate, CloudAiCircuitBreaker circuitBreaker) {
+        this(restTemplate, restTemplate, circuitBreaker);
+    }
+
     public AIService(RestTemplate restTemplate) {
-        this(restTemplate, new CloudAiCircuitBreaker());
+        this(restTemplate, restTemplate, new CloudAiCircuitBreaker());
     }
 
     public static String normalizeAiBaseUrl(String rawUrl) {
@@ -158,7 +169,7 @@ public class AIService {
         for (String baseUrl : buildCandidateAiBaseUrls(aiBaseUrl)) {
             long startMs = System.currentTimeMillis();
             try {
-                ResponseEntity<Map> response = restTemplate.postForEntity(
+                ResponseEntity<Map> response = primaryAiRestTemplate.postForEntity(
                         baseUrl + "/evaluate", request, Map.class);
                 circuitBreaker.recordSuccess();
                 Map<String, Object> payload = new HashMap<>();

@@ -98,6 +98,22 @@ export default function Recorder({ sentenceId, onResult }) {
     }
   };
 
+  const sendEvaluationRequest = async (blob, blobType, modeToUse, token) => {
+    const ext = blobType.includes("mp4") ? "mp4" : blobType.includes("ogg") ? "ogg" : "webm";
+    const formData = new FormData();
+    formData.append("audio", blob, `recording.${ext}`);
+    formData.append("sentenceId", sentenceId);
+    formData.append("mode", modeToUse);
+
+    return fetch(`${BASE_URL}/api/evaluate`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+  };
+
   const uploadAudio = async (blob, blobType) => {
     try {
       const token = getToken();
@@ -105,19 +121,22 @@ export default function Recorder({ sentenceId, onResult }) {
         throw new Error("Bạn chưa đăng nhập. Vui lòng đăng nhập tài khoản trước khi nộp bài.");
       }
 
-      const ext = blobType.includes("mp4") ? "mp4" : blobType.includes("ogg") ? "ogg" : "webm";
-      const formData = new FormData();
-      formData.append("audio", blob, `recording.${ext}`);
-      formData.append("sentenceId", sentenceId);
-      formData.append("mode", engineMode);
+      let res;
+      try {
+        res = await sendEvaluationRequest(blob, blobType, engineMode, token);
+      } catch (networkErr) {
+        if (engineMode === "auto") {
+          await new Promise((r) => setTimeout(r, 1500));
+          res = await sendEvaluationRequest(blob, blobType, "groq_turbo", token);
+        } else {
+          throw networkErr;
+        }
+      }
 
-      const res = await fetch(`${BASE_URL}/api/evaluate`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
+      if (!res.ok && engineMode === "auto" && (res.status === 502 || res.status === 503 || res.status === 504)) {
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await sendEvaluationRequest(blob, blobType, "groq_turbo", token);
+      }
 
       if (!res.ok) {
         let serverMsg = "";
