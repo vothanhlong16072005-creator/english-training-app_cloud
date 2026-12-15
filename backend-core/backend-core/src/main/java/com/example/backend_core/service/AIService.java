@@ -127,30 +127,33 @@ public class AIService {
             return runGroqWhisperEvaluation(audioBytes, filename, expectedText, false);
         }
 
-        // Fast-failover when Circuit Breaker is OPEN in auto mode
-        if ("auto".equals(normalizedMode) && !circuitBreaker.allowPrimaryRequest() && hasGroqKey) {
-            log.warn("Circuit Breaker OPEN ({}): routing directly to Groq Cloud Whisper.", circuitBreaker.getState());
-            return runGroqWhisperEvaluation(audioBytes, filename, expectedText, true);
+        // Latency-first Hybrid Auto Failover: Groq Cloud Whisper primary -> Self-Hosted Render Whisper fallback
+        if (hasGroqKey && circuitBreaker.allowPrimaryRequest()) {
+            try {
+                Map<String, Object> result = runGroqWhisperEvaluation(audioBytes, filename, expectedText, false);
+                circuitBreaker.recordSuccess();
+                return result;
+            } catch (RuntimeException groqEx) {
+                circuitBreaker.recordFailure();
+                log.warn("Groq Cloud Whisper failed ({}). Failing over to self-hosted Render Whisper.",
+                        groqEx.getMessage());
+                return runPrimaryRenderEvaluation(audioBytes, filename, expectedText, true);
+            }
         }
 
-        // Primary: Self-Hosted Render AI container
-        try {
-            return runPrimaryRenderEvaluation(audioBytes, filename, expectedText);
-        } catch (RuntimeException primaryEx) {
-            circuitBreaker.recordFailure();
-            if ("auto".equals(normalizedMode) && hasGroqKey) {
-                log.warn("Primary AI failed ({}). Failing over to Groq Cloud Whisper.", primaryEx.getMessage());
-                return runGroqWhisperEvaluation(audioBytes, filename, expectedText, true);
-            }
-            throw primaryEx;
+        if (hasGroqKey) {
+            log.warn("Circuit Breaker OPEN ({}): failing over directly to self-hosted Render Whisper.",
+                    circuitBreaker.getState());
         }
+        return runPrimaryRenderEvaluation(audioBytes, filename, expectedText, hasGroqKey);
     }
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> runPrimaryRenderEvaluation(
             byte[] audioBytes,
             String filename,
-            String expectedText
+            String expectedText,
+            boolean failoverTriggered
     ) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("audio", new ByteArrayResource(audioBytes) {
@@ -171,14 +174,16 @@ public class AIService {
             try {
                 ResponseEntity<Map> response = primaryAiRestTemplate.postForEntity(
                         baseUrl + "/evaluate", request, Map.class);
-                circuitBreaker.recordSuccess();
+                if (!failoverTriggered) {
+                    circuitBreaker.recordSuccess();
+                }
                 Map<String, Object> payload = new HashMap<>();
                 if (response.getBody() != null) {
                     payload.putAll(response.getBody());
                 }
                 payload.put("providerUsed", "render-whisper");
                 payload.put("latencyMs", System.currentTimeMillis() - startMs);
-                payload.put("failoverTriggered", false);
+                payload.put("failoverTriggered", failoverTriggered);
                 payload.put("circuitState", circuitBreaker.getState().name());
                 return payload;
             } catch (ResourceAccessException ex) {
