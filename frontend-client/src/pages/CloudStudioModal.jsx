@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../auth/apiClient";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CloudUpload,
+  FileText,
   Globe,
   Loader2,
   Lock,
@@ -22,14 +25,14 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState("B1");
   const [visibility, setVisibility] = useState("PRIVATE");
+  const [transcriptText, setTranscriptText] = useState("");
+  const [showTranscriptBox, setShowTranscriptBox] = useState(false);
   const [quota, setQuota] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [job, setJob] = useState(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setError("");
+  const fetchQuota = useCallback(() => {
     api
       .get("/api/studio/quota")
       .then((res) => (res?.ok ? res.json() : null))
@@ -37,28 +40,45 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
         if (data) setQuota(data);
       })
       .catch(() => {});
-  }, [isOpen]);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError("");
+    fetchQuota();
+  }, [isOpen, fetchQuota]);
+
+  const activeJobId = job?.id;
+  const activeJobStatus = job?.status;
 
   // Poll active async job until COMPLETED or FAILED
   useEffect(() => {
-    if (!isOpen || !job || job.status === "COMPLETED" || job.status === "FAILED") {
+    if (!isOpen || !activeJobId || activeJobStatus === "COMPLETED" || activeJobStatus === "FAILED") {
       return;
     }
     const timer = setInterval(async () => {
       try {
-        const res = await api.get(`/api/studio/jobs/${job.id}`);
+        const res = await api.get(`/api/studio/jobs/${activeJobId}`);
         if (!res?.ok) return;
         const updated = await res.json();
         setJob(updated);
         if (updated.status === "COMPLETED") {
+          fetchQuota();
           onLessonCreated?.();
+        } else if (
+          updated.status === "FAILED" &&
+          updated.errorMessage &&
+          (updated.errorMessage.includes("YOUTUBE_CLOUD_IP_BLOCKED") ||
+            updated.errorMessage.toLowerCase().includes("transcript"))
+        ) {
+          setShowTranscriptBox(true);
         }
       } catch {
         // transient polling error ignored
       }
     }, 2000);
     return () => clearInterval(timer);
-  }, [isOpen, job, onLessonCreated]);
+  }, [isOpen, activeJobId, activeJobStatus, onLessonCreated, fetchQuota]);
 
   if (!isOpen) return null;
 
@@ -76,12 +96,14 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
         level,
         visibility,
         category: "Cloud Studio",
+        transcriptText: transcriptText.trim(),
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(payload.error || t("cloudStudio.importError"));
       }
       setJob(payload);
+      fetchQuota();
       if (payload.status === "COMPLETED") {
         onLessonCreated?.();
       }
@@ -95,6 +117,8 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
   const resetAndClose = () => {
     setYoutubeUrl("");
     setTitle("");
+    setTranscriptText("");
+    setShowTranscriptBox(false);
     setJob(null);
     setError("");
     onClose();
@@ -290,6 +314,40 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* Optional / Fallback Pasted Transcript Box */}
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]/60 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowTranscriptBox((prev) => !prev)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span>{t("cloudStudio.transcriptToggle")}</span>
+                </span>
+                {showTranscriptBox ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
+
+              {showTranscriptBox && (
+                <div className="px-3.5 pb-3.5 space-y-2 border-t border-[var(--border-color)] pt-2.5">
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                    {t("cloudStudio.transcriptHint")}
+                  </p>
+                  <textarea
+                    rows={4}
+                    value={transcriptText}
+                    onChange={(e) => setTranscriptText(e.target.value)}
+                    placeholder={t("cloudStudio.transcriptPlaceholder")}
+                    className="w-full px-3 py-2 rounded-lg bg-[var(--surface-bg)] border border-[var(--border-strong)] text-xs font-mono-ipa text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)] resize-y"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="pt-2 flex justify-end gap-3">

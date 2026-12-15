@@ -17,6 +17,7 @@ import com.example.backend_core.model.User;
 import com.example.backend_core.service.AIService;
 import com.example.backend_core.service.CloudAiCircuitBreaker;
 import com.example.backend_core.service.CloudLessonStudioService;
+import com.example.backend_core.service.CloudLessonWorker;
 import com.example.backend_core.service.PronunciationScorer;
 import com.example.backend_core.service.SmartReviewService;
 import com.example.backend_core.service.UserService;
@@ -123,6 +124,31 @@ class CoreLogicUnitTest {
         assertTrue(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 10L, false));
         assertFalse(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 99L, false));
         assertTrue(CloudLessonStudioService.isVisibilityAllowedForUser(privateLesson, 99L, true));
+    }
+
+    @Test
+    void cloudLessonWorker_parsesTranscriptFormatsAndEnforcesSentenceCap() {
+        String youtubeMultiline = "0:00\nHello everyone.\n0:04\nWelcome to cloud computing.";
+        var multilineParsed = CloudLessonWorker.parseRawTranscript(youtubeMultiline);
+        assertEquals(2, multilineParsed.size());
+        assertEquals("Hello everyone.", multilineParsed.get(0).get("content"));
+        assertEquals(0.0, multilineParsed.get(0).get("start_time"));
+        assertEquals(4.0, multilineParsed.get(0).get("end_time"));
+        assertEquals(4.0, multilineParsed.get(1).get("start_time"));
+
+        String inlineTimestamps = "0:10 First inline sentence\n1:05 Second inline sentence";
+        var inlineParsed = CloudLessonWorker.parseRawTranscript(inlineTimestamps);
+        assertEquals(2, inlineParsed.size());
+        assertEquals("First inline sentence", inlineParsed.get(0).get("content"));
+        assertEquals(10.0, inlineParsed.get(0).get("start_time"));
+        assertEquals(65.0, inlineParsed.get(1).get("start_time"));
+
+        StringBuilder longScript = new StringBuilder();
+        for (int i = 0; i < 85; i++) {
+            longScript.append("Sentence number ").append(i).append(". ");
+        }
+        var capped = CloudLessonWorker.parseRawTranscript(longScript.toString());
+        assertEquals(CloudLessonWorker.MAX_IMPORT_SENTENCES, capped.size());
     }
 }
 

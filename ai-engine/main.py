@@ -1,3 +1,4 @@
+import asyncio
 import os
 import json
 import re
@@ -16,8 +17,9 @@ groq_api_key = os.getenv("GROQ_API_KEY")
 groq_client = Groq(api_key=groq_api_key) if groq_api_key else None
 
 
-# Load Faster-Whisper 1 lần khi khởi động (cho phép tùy chỉnh qua WHISPER_MODEL_SIZE)
-WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "base")
+# Load Faster-Whisper 1 lần khi khởi động (mặc định tiny.en để tránh OOM 512MB RAM trên Render Free)
+WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "tiny.en")
+MAX_TRANSCRIPT_SENTENCES = int(os.getenv("MAX_TRANSCRIPT_SENTENCES", "60"))
 print(f"Loading Whisper model ({WHISPER_MODEL_SIZE})...")
 whisper_model = WhisperModel(WHISPER_MODEL_SIZE, device="cpu", compute_type="int8")
 print("Whisper ready!")
@@ -73,7 +75,10 @@ async def get_transcript(video_id: str):
                 "order_index": i
             })
 
-        # 2. Gọi Groq 1 request duy nhất cho tất cả câu
+        # Giới hạn tối đa MAX_TRANSCRIPT_SENTENCES câu để xử lý nhanh video dài 20+ phút
+        sentences = sentences[:MAX_TRANSCRIPT_SENTENCES]
+
+        # 2. Gọi Groq song song theo batch
         sentences_with_ai = await enrich_with_groq(sentences)
 
         return {
@@ -84,25 +89,29 @@ async def get_transcript(video_id: str):
 
     except Exception as e:
         import traceback
+        err_text = str(e)
         print(f"--- LỖI TRANSCRIPT ---\n{traceback.format_exc()}")
-        raise HTTPException(status_code=500, detail=str(e))
+        if (
+            "blocking requests from your IP" in err_text
+            or "IpBlocked" in err_text
+            or "RequestBlocked" in err_text
+        ):
+            raise HTTPException(
+                status_code=503,
+                detail="YOUTUBE_CLOUD_IP_BLOCKED: YouTube blocked Render's cloud datacenter IP from auto-fetching captions.",
+            )
+        raise HTTPException(status_code=500, detail=err_text)
 
 
 # =====================
 # DỊCH + IPA (batch)
 # =====================
-async def enrich_with_groq(sentences):
-    """Dịch và lấy IPA cho các câu, chia nhỏ batch để tránh vượt max_tokens."""
-    BATCH_SIZE = 30
-    all_results = {}
+async def _enrich_batch_with_groq(batch_start: int, batch: list) -> dict:
+    numbered = "\n".join(
+        f'{batch_start + i}|{s["content"]}' for i, s in enumerate(batch)
+    )
 
-    for batch_start in range(0, len(sentences), BATCH_SIZE):
-        batch = sentences[batch_start : batch_start + BATCH_SIZE]
-        numbered = "\n".join(
-            f'{batch_start + i}|{s["content"]}' for i, s in enumerate(batch)
-        )
-
-        prompt = f"""You are a language assistant.
+    prompt = f"""You are a language assistant.
 Each line has format: INDEX|ENGLISH_SENTENCE
 Translate each to Vietnamese and provide IPA (American English).
 
@@ -113,41 +122,66 @@ The index must match exactly with input.
 Input:
 {numbered}"""
 
-        try:
-            response = groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.2,
-                max_tokens=4096,
-            )
+    batch_results = {}
+    try:
+        response = await asyncio.to_thread(
+            groq_client.chat.completions.create,
+            model="llama-3.1-8b-instant",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
+            max_tokens=4096,
+        )
 
-            raw = response.choices[0].message.content.strip()
+        raw = response.choices[0].message.content.strip()
 
-            # Strip markdown nếu có
-            if raw.startswith("```"):
-                raw = raw.split("```")[1]
-                if raw.startswith("json"):
-                    raw = raw[4:]
-            raw = raw.strip()
+        # Strip markdown nếu có
+        if raw.startswith("```"):
+            raw = raw.split("```")[1]
+            if raw.startswith("json"):
+                raw = raw[4:]
+        raw = raw.strip()
 
-            # Extract JSON array
-            start = raw.find("[")
-            end = raw.rfind("]") + 1
-            if start == -1 or end == 0:
-                raise ValueError("Không tìm thấy JSON array trong response")
+        # Extract JSON array
+        start = raw.find("[")
+        end = raw.rfind("]") + 1
+        if start == -1 or end == 0:
+            raise ValueError("Không tìm thấy JSON array trong response")
 
-            data_list = json.loads(raw[start:end])
+        data_list = json.loads(raw[start:end])
 
-            for item in data_list:
-                if isinstance(item, dict) and "index" in item:
-                    all_results[item["index"]] = item
+        for item in data_list:
+            if isinstance(item, dict) and "index" in item:
+                batch_results[int(item["index"])] = item
 
-            print(f"✓ Groq batch {batch_start}–{batch_start + len(batch) - 1} xong!")
+        print(f"✓ Groq batch {batch_start}–{batch_start + len(batch) - 1} xong!")
 
-        except Exception as e:
-            import traceback
-            print(f"=== GROQ LỖI batch {batch_start}: {e} ===")
-            print(traceback.format_exc())
+    except Exception as e:
+        import traceback
+        print(f"=== GROQ LỖI batch {batch_start}: {e} ===")
+        print(traceback.format_exc())
+
+    return batch_results
+
+
+async def enrich_with_groq(sentences):
+    """Dịch và lấy IPA cho các câu song song theo batch để tránh timeout."""
+    if not groq_client:
+        print("=== GROQ_API_KEY chưa cấu hình, bỏ qua dịch/IPA ===")
+        for sentence in sentences:
+            sentence["translation"] = ""
+            sentence["ipa"] = ""
+        return sentences
+
+    BATCH_SIZE = 30
+    tasks = [
+        _enrich_batch_with_groq(batch_start, sentences[batch_start : batch_start + BATCH_SIZE])
+        for batch_start in range(0, len(sentences), BATCH_SIZE)
+    ]
+    batch_dicts = await asyncio.gather(*tasks)
+
+    all_results = {}
+    for bd in batch_dicts:
+        all_results.update(bd)
 
     # Ghép kết quả vào sentences
     for i, sentence in enumerate(sentences):
@@ -240,8 +274,13 @@ async def evaluate(
             tmp.write(audio_bytes)
             tmp_path = tmp.name
 
-        # 2. Faster-Whisper transcribe
-        segments, _ = whisper_model.transcribe(tmp_path, language="en")
+        # 2. Faster-Whisper transcribe (tối ưu RAM 512MB & CPU tốc độ cao)
+        segments, _ = whisper_model.transcribe(
+            tmp_path,
+            language="en",
+            beam_size=1,
+            vad_filter=True,
+        )
         transcript = " ".join([seg.text.strip() for seg in segments])
 
         # 3. Tính điểm

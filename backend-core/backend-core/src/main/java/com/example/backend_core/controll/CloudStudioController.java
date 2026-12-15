@@ -47,7 +47,8 @@ public class CloudStudioController {
                     body.get("title"),
                     body.get("visibility"),
                     body.get("level"),
-                    body.get("category")
+                    body.get("category"),
+                    body.get("transcriptText")
             );
             return ResponseEntity.accepted().body(job);
         } catch (QuotaExceededException ex) {

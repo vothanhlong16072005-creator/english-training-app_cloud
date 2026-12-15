@@ -354,8 +354,12 @@
     "openLessonBtn": "Mở bài học ngay",
     "status_QUEUED": "Đang xếp hàng xử lý (202 Accepted)...",
     "status_FETCHING_TRANSCRIPT": "Đang trích xuất phụ đề & dịch AI Groq...",
-    "status_SAVING": "Đang lưu vào PostgreSQL 16...",
+    "status_ENRICHING_AI": "Đang tách câu & gắn IPA/nghĩa Việt bằng Groq AI...",
+    "status_SAVING": "Đang lưu vào PostgreSQL...",
     "status_COMPLETED": "Hoàn tất khởi tạo bài học!",
-    "status_FAILED": "Xử lý video thất bại"
+    "status_FAILED": "Xử lý video thất bại",
+    "transcriptToggle": "Dán phụ đề YouTube / Script tiếng Anh (Tùy chọn · Khuyên dùng cho video > 10 phút)",
+    "transcriptHint": "Video dài tự động giới hạn 60 câu đầu để xử lý nhanh trên Cloud. Trên YouTube, bấm 'Hiện bản chép lời' (Show transcript) rồi copy dán vào đây nếu YouTube chặn IP server Cloud.",
+    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture..."
   }
 }

@@ -354,8 +354,12 @@
     "openLessonBtn": "Open Lesson",
     "status_QUEUED": "Job queued (202 Accepted)...",
     "status_FETCHING_TRANSCRIPT": "Fetching transcript & Groq AI enrichment...",
-    "status_SAVING": "Persisting to PostgreSQL 16...",
+    "status_ENRICHING_AI": "Parsing transcript & enriching IPA/VI with Groq AI...",
+    "status_SAVING": "Persisting to PostgreSQL...",
     "status_COMPLETED": "Cloud lesson is ready!",
-    "status_FAILED": "Video processing failed"
+    "status_FAILED": "Video processing failed",
+    "transcriptToggle": "Paste YouTube Transcript / English Script (Optional · Recommended for 10+ min videos)",
+    "transcriptHint": "Long videos are capped at the first 60 sentences for fast cloud processing. On YouTube, open 'Show transcript', copy & paste below to bypass YouTube cloud IP blocks.",
+    "transcriptPlaceholder": "0:00\nHello everyone, welcome to today's lesson.\n0:05\nLet's talk about cloud architecture..."
   }
 }

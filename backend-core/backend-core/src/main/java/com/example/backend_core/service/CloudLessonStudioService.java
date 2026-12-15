@@ -10,7 +10,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend_core.model.Lesson;
 import com.example.backend_core.model.LessonIngestJob;
@@ -83,7 +82,6 @@ public class CloudLessonStudioService {
         );
     }
 
-    @Transactional
     public LessonIngestJob submitImportJob(
             User user,
             String youtubeUrl,
@@ -91,6 +89,18 @@ public class CloudLessonStudioService {
             String visibility,
             String level,
             String category
+    ) {
+        return submitImportJob(user, youtubeUrl, customTitle, visibility, level, category, null);
+    }
+
+    public LessonIngestJob submitImportJob(
+            User user,
+            String youtubeUrl,
+            String customTitle,
+            String visibility,
+            String level,
+            String category,
+            String rawTranscript
     ) {
         String videoId = extractYouTubeVideoId(youtubeUrl);
         if (videoId == null) {
@@ -138,7 +148,7 @@ public class CloudLessonStudioService {
             }
         }
 
-        // 3. Create QUEUED job and launch async background worker
+        // 3. Create QUEUED job, commit immediately, and launch async background worker
         LessonIngestJob job = new LessonIngestJob();
         job.setId(UUID.randomUUID().toString());
         job.setUserId(user.getId());
@@ -151,9 +161,9 @@ public class CloudLessonStudioService {
         job.setStatus("QUEUED");
         job.setProgressPercent(10);
         job.setCacheHit(false);
-        LessonIngestJob saved = jobRepository.save(job);
+        LessonIngestJob saved = jobRepository.saveAndFlush(job);
 
-        cloudLessonWorker.processImportJobAsync(saved.getId());
+        cloudLessonWorker.processImportJobAsync(saved.getId(), rawTranscript);
         return saved;
     }
 
