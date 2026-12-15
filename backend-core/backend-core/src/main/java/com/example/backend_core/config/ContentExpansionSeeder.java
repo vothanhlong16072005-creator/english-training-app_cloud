@@ -117,8 +117,12 @@ public class ContentExpansionSeeder {
 
                     if (existingSentences.isEmpty()) {
                         saveSeedSentences(target, replacement.sentences());
+                    } else {
+                        upgradePlaceholderSentencesInPlace(target, existingSentences, replacement.sentences());
                     }
                     log.info("Repaired legacy lesson id={} -> {} ({})", target.getId(), replacement.videoId(), replacement.level());
+                } else {
+                    upgradePlaceholderSentencesInPlace(target, existingSentences, replacement.sentences());
                 }
             }
         }
@@ -163,11 +167,15 @@ public class ContentExpansionSeeder {
             }
         }
 
-        // 3. Insert additional curated lessons if their videoId is not present
+        // 3. Insert additional curated lessons or upgrade placeholder scripts in-place
+        Map<String, Lesson> systemLessonByVideoId = new HashMap<>();
         Set<String> presentVideoIds = new HashSet<>();
         for (Lesson lesson : lessonRepository.findAll()) {
             if (lesson.getVideoId() != null) {
                 presentVideoIds.add(lesson.getVideoId());
+                if (lesson.getSourceType() == null || "SYSTEM".equalsIgnoreCase(lesson.getSourceType())) {
+                    systemLessonByVideoId.putIfAbsent(lesson.getVideoId(), lesson);
+                }
             }
         }
 
@@ -185,8 +193,46 @@ public class ContentExpansionSeeder {
                 saveSeedSentences(saved, seed.sentences());
                 presentVideoIds.add(seed.videoId());
                 log.info("Seeded new lesson '{}' [{}]", saved.getTitle(), saved.getLevel());
+            } else {
+                Lesson existing = systemLessonByVideoId.get(seed.videoId());
+                if (existing != null) {
+                    List<Sentence> currentSentences = sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(existing.getId());
+                    upgradePlaceholderSentencesInPlace(existing, currentSentences, seed.sentences());
+                }
             }
         }
+    }
+
+    private void upgradePlaceholderSentencesInPlace(
+            Lesson lesson,
+            List<Sentence> existingSentences,
+            List<SentenceSeed> realSeeds
+    ) {
+        if (realSeeds == null || realSeeds.isEmpty()) {
+            return;
+        }
+        // Only upgrade legacy placeholder seeds (<= 10 sentences) when real synced seeds have more lines
+        if (existingSentences.size() > 10 || realSeeds.size() <= existingSentences.size()) {
+            return;
+        }
+
+        List<Sentence> toSave = new ArrayList<>(realSeeds.size());
+        for (int i = 0; i < realSeeds.size(); i++) {
+            SentenceSeed seed = realSeeds.get(i);
+            Sentence entity = (i < existingSentences.size())
+                    ? existingSentences.get(i)
+                    : Sentence.builder().lesson(lesson).build();
+            entity.setContent(seed.content());
+            entity.setStartTime(seed.startTime());
+            entity.setEndTime(seed.endTime());
+            entity.setOrderIndex(i);
+            entity.setIpa(seed.ipa());
+            entity.setTranslation(seed.translation());
+            toSave.add(entity);
+        }
+        sentenceRepository.saveAll(toSave);
+        log.info("Upgraded placeholder script in-place for lesson id={} ({}) -> {} real sentences",
+                lesson.getId(), lesson.getVideoId(), realSeeds.size());
     }
 
     private Optional<Lesson> findReplacementTarget(List<Lesson> existingLessons, LessonSeed replacement) {
