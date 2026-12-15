@@ -19,7 +19,7 @@ import "./i18n/i18n";  // Khởi tạo i18next (đa ngôn ngữ VI/EN)
 
 
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <GoogleOAuthProvider clientId="1012513516239-5pgqmm7k3okhk32rj8jbo5i6ikou48r3.apps.googleusercontent.com">
+  <GoogleOAuthProvider clientId="624696206753-tnud2g9hbchuiakal14e8uo00ob23se3.apps.googleusercontent.com">
     <ThemeProvider>
       <BrowserRouter>
         <App />
