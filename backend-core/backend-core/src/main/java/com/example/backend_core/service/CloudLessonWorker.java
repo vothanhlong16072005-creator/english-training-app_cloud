@@ -54,10 +54,13 @@ public class CloudLessonWorker {
     private static final String GROQ_WHISPER_MODEL = "whisper-large-v3-turbo";
 
     private static final Pattern YT_A11Y_TS = Pattern.compile(
-            "^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})(?:\\s*\\d+\\s*(?:giờ|phút|giây|hours?|minutes?|seconds?)(?:\\s*,?\\s*\\d+\\s*(?:giờ|phút|giây|hours?|minutes?|seconds?))*)\\s*(.*)$",
+            "^[\\s\\u00A0]*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})(?:[\\s\\u00A0]*\\d+[\\s\\u00A0]*(?:giờ|phút|giây|hours?|minutes?|seconds?)(?:[\\s\\u00A0]*,?[\\s\\u00A0]*\\d+[\\s\\u00A0]*(?:giờ|phút|giây|hours?|minutes?|seconds?))*)[\\s\\u00A0]*(.*)$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    private static final Pattern STANDALONE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s*$");
-    private static final Pattern INLINE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s+(.+?)\\s*$");
+    private static final Pattern RESIDUAL_A11Y_UNIT = Pattern.compile(
+            "^[\\s\\u00A0]*\\d+[\\s\\u00A0]*(?:giờ|phút|giây|hours?|minutes?|seconds?)[\\s\\u00A0]*",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern STANDALONE_TS = Pattern.compile("^[\\s\\u00A0]*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})[\\s\\u00A0]*$");
+    private static final Pattern INLINE_TS = Pattern.compile("^[\\s\\u00A0]*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})[\\s\\u00A0]+(.+?)[\\s\\u00A0]*$");
     private static final Pattern CHAPTER_HEADER = Pattern.compile(
             "^(?:Phân\\s*cảnh|Chapter|Section|Part)\\s*\\d+\\s*:.*$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -279,6 +282,26 @@ public class CloudLessonWorker {
     }
 
     /**
+     * Removes YouTube screen-reader timestamp prefixes such as "0:033 giây" or "1:051 phút, 5 giây"
+     * (including Unicode non-breaking spaces) from transcript text.
+     */
+    public static String stripAccessibilityTimestampPrefix(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        String trimmed = text.replace('\u00A0', ' ').trim();
+        Matcher a11y = YT_A11Y_TS.matcher(trimmed);
+        if (a11y.matches()) {
+            return a11y.group(2).trim();
+        }
+        Matcher residual = RESIDUAL_A11Y_UNIT.matcher(trimmed);
+        if (residual.find()) {
+            return trimmed.substring(residual.end()).trim();
+        }
+        return trimmed;
+    }
+
+    /**
      * Parses pasted YouTube transcripts (multiline or inline timestamps) or plain English text
      * into timed sentence entries, capped at {@link #MAX_IMPORT_SENTENCES}.
      */
@@ -293,7 +316,7 @@ public class CloudLessonWorker {
         boolean sawTimestamp = false;
 
         for (String rawLine : lines) {
-            String line = rawLine.trim();
+            String line = rawLine.replace('\u00A0', ' ').trim();
             if (line.isEmpty() || CHAPTER_HEADER.matcher(line).matches()) {
                 continue;
             }
@@ -318,7 +341,7 @@ public class CloudLessonWorker {
             if (inline.matches()) {
                 sawTimestamp = true;
                 timeAnchors.add(new double[] { parseTimestampSeconds(inline.group(1)) });
-                segmentTexts.add(new StringBuilder(inline.group(2).trim()));
+                segmentTexts.add(new StringBuilder(stripAccessibilityTimestampPrefix(inline.group(2))));
                 continue;
             }
 
@@ -327,7 +350,7 @@ public class CloudLessonWorker {
                 if (current.length() > 0) {
                     current.append(' ');
                 }
-                current.append(line);
+                current.append(stripAccessibilityTimestampPrefix(line));
             }
         }
 
@@ -336,7 +359,8 @@ public class CloudLessonWorker {
             List<Double> starts = new ArrayList<>();
             List<String> contents = new ArrayList<>();
             for (int i = 0; i < segmentTexts.size() && contents.size() < MAX_IMPORT_SENTENCES; i++) {
-                String text = segmentTexts.get(i).toString().replaceAll("\\s+", " ").trim();
+                String text = stripAccessibilityTimestampPrefix(
+                        segmentTexts.get(i).toString().replaceAll("\\s+", " ").trim());
                 if (!text.isEmpty()) {
                     starts.add(timeAnchors.get(i)[0]);
                     contents.add(text);
@@ -355,7 +379,7 @@ public class CloudLessonWorker {
         // Plain English script/paragraph fallback: split lines and sentence endings
         List<String> plainSentences = new ArrayList<>();
         for (String rawLine : lines) {
-            String line = rawLine.trim();
+            String line = stripAccessibilityTimestampPrefix(rawLine.replace('\u00A0', ' ').trim());
             if (line.isEmpty() || CHAPTER_HEADER.matcher(line).matches()) {
                 continue;
             }

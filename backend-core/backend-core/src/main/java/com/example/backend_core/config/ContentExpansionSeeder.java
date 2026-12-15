@@ -37,6 +37,7 @@ import com.example.backend_core.repository.TopicRepository;
 import com.example.backend_core.repository.UserRepository;
 import com.example.backend_core.repository.UserVocabularyRepository;
 import com.example.backend_core.repository.VocabularyRepository;
+import com.example.backend_core.service.CloudLessonWorker;
 import com.google.gson.Gson;
 
 import lombok.RequiredArgsConstructor;
@@ -71,6 +72,7 @@ public class ContentExpansionSeeder {
             transactionTemplate.executeWithoutResult(status -> {
                 syncPostgresSequences();
                 repairAndExpandLessons();
+                cleanLegacyAccessibilityTimestampsInDb();
                 expandTopicsAndVocabulary();
                 seedDemoAccountAndHistory();
             });
@@ -98,6 +100,22 @@ public class ContentExpansionSeeder {
 
     private void repairAndExpandLessons() {
         List<Lesson> existingLessons = lessonRepository.findAll();
+
+        // 0. Guard against ID=7 childhood lesson (`yHNOHXFbP78` 102 sentences) having mismatched `31y2Bq1RYQA`
+        for (Lesson l : existingLessons) {
+            if (Long.valueOf(7L).equals(l.getId()) && !"yHNOHXFbP78".equals(l.getVideoId())) {
+                List<Sentence> sents = sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId());
+                if (sents.size() > 50) {
+                    l.setVideoId("yHNOHXFbP78");
+                    l.setYoutubeUrl("https://www.youtube.com/watch?v=yHNOHXFbP78");
+                    l.setTitle("Talking about your childhood | Real Easy English");
+                    l.setLevel("A2");
+                    l.setCategory("Daily Conversation");
+                    lessonRepository.save(l);
+                    log.info("Restored lesson id=7 videoId back to yHNOHXFbP78");
+                }
+            }
+        }
 
         // 1. Replace broken/empty placeholder lessons (#1, #2, #6 duplicate) in-place
         for (LessonSeed replacement : LessonContentSeedCatalog.brokenLessonReplacements()) {
@@ -235,21 +253,48 @@ public class ContentExpansionSeeder {
                 lesson.getId(), lesson.getVideoId(), realSeeds.size());
     }
 
+    private void cleanLegacyAccessibilityTimestampsInDb() {
+        List<Sentence> allSentences = sentenceRepository.findAll();
+        List<Sentence> modified = new ArrayList<>();
+        for (Sentence s : allSentences) {
+            if (s.getContent() == null) {
+                continue;
+            }
+            String cleaned = CloudLessonWorker.stripAccessibilityTimestampPrefix(s.getContent());
+            if (!cleaned.isEmpty() && !cleaned.equals(s.getContent())) {
+                s.setContent(cleaned);
+                modified.add(s);
+            }
+        }
+        if (!modified.isEmpty()) {
+            sentenceRepository.saveAll(modified);
+            log.info("Cleaned legacy YouTube accessibility timestamp prefixes from {} existing sentences.", modified.size());
+        }
+    }
+
     private Optional<Lesson> findReplacementTarget(List<Lesson> existingLessons, LessonSeed replacement) {
-        // For duplicate #6 (`yHNOHXFbP78` with 0 sentences), only pick the copy that has 0 sentences
-        if ("yHNOHXFbP78".equals(replacement.legacyVideoIdToReplace())) {
+        // 1. Prefer exact legacy Lesson ID match (1L, 2L, 6L)
+        if (replacement.targetLegacyId() != null) {
             for (Lesson l : existingLessons) {
-                if ("yHNOHXFbP78".equals(l.getVideoId())
-                        && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).isEmpty()) {
+                if (replacement.targetLegacyId().equals(l.getId())) {
                     return Optional.of(l);
                 }
             }
         }
+        // 2. For duplicate #6 (`yHNOHXFbP78` with <= 10 sentences), skip the real 102-sentence ID=7 lesson
+        if ("yHNOHXFbP78".equals(replacement.legacyVideoIdToReplace())) {
+            for (Lesson l : existingLessons) {
+                if ("yHNOHXFbP78".equals(l.getVideoId())
+                        && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).size() <= 10) {
+                    return Optional.of(l);
+                }
+            }
+        }
+        // 3. Fallback by legacy broken videoId or new videoId still carrying <= 10 placeholder sentences
         return existingLessons.stream()
                 .filter(l -> replacement.legacyVideoIdToReplace().equals(l.getVideoId())
-                        || (replacement.targetLegacyId() != null
-                                && replacement.targetLegacyId().equals(l.getId())
-                                && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).isEmpty()))
+                        || (replacement.videoId().equals(l.getVideoId())
+                                && sentenceRepository.findByLesson_IdOrderByOrderIndexAsc(l.getId()).size() <= 10))
                 .findFirst();
     }
 

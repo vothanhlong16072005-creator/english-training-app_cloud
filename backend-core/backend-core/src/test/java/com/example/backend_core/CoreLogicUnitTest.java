@@ -187,6 +187,13 @@ class CoreLogicUnitTest {
         assertEquals("Hello world.", cleanedA11y.get(3).get("content"));
         assertEquals(65.0, cleanedA11y.get(3).get("start_time"));
 
+        assertEquals(
+                "Hi everyone, it's Jessica here.",
+                CloudLessonWorker.stripAccessibilityTimestampPrefix("0:000\u00A0giâyHi everyone, it's Jessica here."));
+        assertEquals(
+                "Welcome back to another episode of Five Minute English Practice.",
+                CloudLessonWorker.stripAccessibilityTimestampPrefix("0:033 giâyWelcome back to another episode of Five Minute English Practice."));
+
         String verboseJson = """
                 {
                   "text": "Hello cloud. Let's learn.",
