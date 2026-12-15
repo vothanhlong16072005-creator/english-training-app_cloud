@@ -11,12 +11,14 @@ import {
   CheckCircle2,
   Clock,
   CloudUpload,
+  Headphones,
   Lock,
   Mic,
   Play,
   RefreshCw,
   Search,
   Sparkles,
+  Video,
   BookOpen,
 } from "lucide-react";
 
@@ -450,7 +452,11 @@ export default function LessonList() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredLessons.map((lesson) => {
               const vId = getYouTubeId(lesson);
-              const thumbUrl = `https://img.youtube.com/vi/${vId}/maxresdefault.jpg`;
+              const isCloudAudio = lesson.mediaType === "CLOUDINARY_AUDIO";
+              const isCloudVideo = lesson.mediaType === "CLOUDINARY_VIDEO";
+              const thumbUrl = isCloudVideo
+                ? lesson.thumbnailUrl || ""
+                : `https://img.youtube.com/vi/${vId}/maxresdefault.jpg`;
               const prog = progressMap.get(String(lesson.id));
 
               return (
@@ -459,21 +465,52 @@ export default function LessonList() {
                   onClick={() => navigate(`/lesson/${lesson.id}`)}
                   className="group editorial-card editorial-card-interactive rounded-2xl overflow-hidden cursor-pointer flex flex-col h-full"
                 >
-                  {/* Video Thumbnail */}
+                  {/* Video / Audio Thumbnail */}
                   <div className="relative aspect-video overflow-hidden bg-slate-900">
-                    <img
-                      src={thumbUrl}
-                      alt={lesson.title}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                      onError={(e) => {
-                        e.target.src = `https://img.youtube.com/vi/${vId}/hqdefault.jpg`;
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                      <div className="w-12 h-12 rounded-full bg-white/95 text-[#121117] flex items-center justify-center shadow-lg opacity-90 group-hover:scale-110 transition-transform">
-                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                    {isCloudAudio || (isCloudVideo && !thumbUrl) ? (
+                      <div className="w-full h-full bg-gradient-to-br from-[#FFF0F6] via-[#FFE0EE] to-[#FFD1E6] dark:from-[#261220] dark:via-[#3B182E] dark:to-[#181020] flex flex-col items-center justify-center gap-2 p-4">
+                        <div className="w-12 h-12 rounded-2xl bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                          {isCloudAudio ? <Headphones className="w-6 h-6" /> : <Video className="w-6 h-6" />}
+                        </div>
+                        <span className="text-xs font-bold text-[var(--accent-primary)]">
+                          {isCloudAudio ? t("lessonList.badgeCloudAudio") : t("lessonList.badgeCloudVideo")}
+                        </span>
                       </div>
-                    </div>
+                    ) : (
+                      <>
+                        <img
+                          src={thumbUrl}
+                          alt={lesson.title}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          onError={(e) => {
+                            if (!isCloudVideo && vId) {
+                              e.target.src = `https://img.youtube.com/vi/${vId}/hqdefault.jpg`;
+                            }
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                          <div className="w-12 h-12 rounded-full bg-white/95 text-[#121117] flex items-center justify-center shadow-lg opacity-90 group-hover:scale-110 transition-transform">
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Source Pill for Uploaded Cloud Media */}
+                    {(isCloudAudio || isCloudVideo) && (
+                      <div className="absolute top-3 left-3">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#121117]/80 text-white text-[11px] font-bold backdrop-blur-sm">
+                          {isCloudAudio ? (
+                            <Headphones className="w-3 h-3 text-[#FF85B3]" />
+                          ) : (
+                            <Video className="w-3 h-3 text-[#FF85B3]" />
+                          )}
+                          <span>
+                            {isCloudAudio ? t("lessonList.badgeCloudAudio") : t("lessonList.badgeCloudVideo")}
+                          </span>
+                        </span>
+                      </div>
+                    )}
 
                     {/* Progress Badge on Thumbnail */}
                     {prog && (

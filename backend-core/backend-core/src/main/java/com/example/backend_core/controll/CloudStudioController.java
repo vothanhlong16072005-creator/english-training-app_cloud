@@ -2,6 +2,7 @@ package com.example.backend_core.controll;
 
 import java.util.Map;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,7 +10,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend_core.model.LessonIngestJob;
 import com.example.backend_core.model.User;
@@ -55,6 +58,37 @@ public class CloudStudioController {
             return ResponseEntity.status(429).body(Map.of("error", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    @PostMapping(value = "/lessons/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadMediaLesson(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "title", required = false) String title,
+            @RequestParam(value = "visibility", defaultValue = "PRIVATE") String visibility,
+            @RequestParam(value = "level", defaultValue = "B1") String level,
+            @RequestParam(value = "category", defaultValue = "Cloud Studio") String category,
+            Authentication authentication
+    ) {
+        if (authentication == null || authentication.getName() == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+        User user = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        try {
+            byte[] bytes = file != null ? file.getBytes() : new byte[0];
+            String filename = file != null ? file.getOriginalFilename() : null;
+            String contentType = file != null ? file.getContentType() : null;
+            LessonIngestJob job = studioService.submitMediaUploadJob(
+                    user, bytes, filename, contentType, title, visibility, level, category);
+            return ResponseEntity.accepted().body(job);
+        } catch (QuotaExceededException ex) {
+            return ResponseEntity.status(429).body(Map.of("error", ex.getMessage()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Unable to read uploaded file: " + ex.getMessage()));
         }
     }
 

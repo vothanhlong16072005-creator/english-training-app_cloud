@@ -9,7 +9,9 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Clock,
+  Cloud,
   ExternalLink,
+  Headphones,
   SlidersHorizontal,
   ChevronUp,
   ChevronDown,
@@ -24,6 +26,9 @@ export default function LessonDetail() {
   const { t } = useTranslation();
   const [sentences, setSentences] = useState([]);
   const [videoId, setVideoId] = useState("");
+  const [mediaType, setMediaType] = useState("YOUTUBE");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [lessonTitle, setLessonTitle] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
   const [activeSentenceId, setActiveSentenceId] = useState(null);
@@ -36,9 +41,52 @@ export default function LessonDetail() {
   const [isLooping] = useState(false);
   const [showSettings, setShowSettings] = useState(true);
   const playerRef = useRef(null);
+  const htmlMediaRef = useRef(null);
   const intervalRef = useRef(null);
   const activeSentenceRef = useRef(null);
   const lastStoppedId = useRef(null);
+
+  const isCloudMedia =
+    (mediaType === "CLOUDINARY_VIDEO" || mediaType === "CLOUDINARY_AUDIO") && Boolean(mediaUrl);
+
+  const markLessonCompleted = useCallback(() => {
+    try {
+      const key = "in_progress_lessons";
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      const updated = list.map((item) =>
+        String(item.id) === String(id) ? { ...item, completed: true } : item
+      );
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch {
+      // ignore localStorage error
+    }
+  }, [id]);
+
+  const seekAndPlay = useCallback(
+    (timeSec) => {
+      if (isCloudMedia) {
+        const mediaEl = htmlMediaRef.current;
+        if (mediaEl) {
+          mediaEl.currentTime = timeSec;
+          mediaEl.play().catch(() => {});
+        }
+        return;
+      }
+      if (playerRef.current?.seekTo) {
+        playerRef.current.seekTo(timeSec, true);
+        playerRef.current.playVideo();
+      }
+    },
+    [isCloudMedia]
+  );
+
+  const pauseActivePlayer = useCallback(() => {
+    if (isCloudMedia) {
+      htmlMediaRef.current?.pause();
+    } else if (playerRef.current?.pauseVideo) {
+      playerRef.current.pauseVideo();
+    }
+  }, [isCloudMedia]);
 
   // Dictionary popup state
   const [activeWord, setActiveWord] = useState("");
@@ -64,6 +112,9 @@ export default function LessonDetail() {
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
       .then((data) => {
         setLessonTitle(data.title);
+        setMediaType(data.mediaType || "YOUTUBE");
+        setMediaUrl(data.mediaUrl || "");
+        setThumbnailUrl(data.thumbnailUrl || "");
         setYoutubePlayer(data.youtubeUrl);
         const vid = data.youtubeUrl?.split("v=")[1]?.split("&")[0] || data.videoId;
         setVideoId(vid);
@@ -96,9 +147,9 @@ export default function LessonDetail() {
       .catch(console.error);
   }, [id]);
 
-  // Initialize YouTube Player
+  // Initialize YouTube Player only for YouTube lessons
   useEffect(() => {
-    if (!videoId) return;
+    if (!videoId || isCloudMedia) return;
     const initPlayer = () => {
       playerRef.current = new window.YT.Player("yt-player", {
         videoId,
@@ -114,16 +165,7 @@ export default function LessonDetail() {
           },
           onStateChange: (event) => {
             if (window.YT && event.data === window.YT.PlayerState.ENDED) {
-              try {
-                const key = "in_progress_lessons";
-                const list = JSON.parse(localStorage.getItem(key) || "[]");
-                const updated = list.map((item) =>
-                  String(item.id) === String(id) ? { ...item, completed: true } : item
-                );
-                localStorage.setItem(key, JSON.stringify(updated));
-              } catch {
-                // ignore localStorage error
-              }
+              markLessonCompleted();
             }
           },
         },
@@ -135,19 +177,20 @@ export default function LessonDetail() {
       if (intervalRef.current) clearInterval(intervalRef.current);
       if (playerRef.current?.destroy) playerRef.current.destroy();
     };
-  }, [videoId, id]);
+  }, [videoId, isCloudMedia, markLessonCompleted]);
 
   // Highlight active sentence
   useEffect(() => {
-    if (!sentences.length || isLooping || !playerRef.current) return;
+    if (!sentences.length || isLooping) return;
+    if (!isCloudMedia && !playerRef.current) return;
+    if (isCloudMedia && !htmlMediaRef.current) return;
     const currentSentence = sentences.find((s) => s.id === activeSentenceId);
     if (currentSentence && currentTime >= currentSentence.endTime - 0.15) {
       if (autoLoopSentence) {
-        playerRef.current.seekTo(currentSentence.startTime, true);
-        playerRef.current.playVideo();
+        seekAndPlay(currentSentence.startTime);
         return;
       } else if (autoStop && lastStoppedId.current !== currentSentence.id) {
-        playerRef.current.pauseVideo();
+        pauseActivePlayer();
         lastStoppedId.current = currentSentence.id;
       }
     }
@@ -156,16 +199,16 @@ export default function LessonDetail() {
       setActiveSentenceId(active.id);
       lastStoppedId.current = null;
     }
-  }, [currentTime, sentences, isLooping, activeSentenceId, autoLoopSentence, autoStop]);
+  }, [currentTime, sentences, isLooping, activeSentenceId, autoLoopSentence, autoStop, isCloudMedia, seekAndPlay, pauseActivePlayer]);
 
   useEffect(() => {
     if (isLooping && activeSentenceId) {
       const active = sentences.find((s) => s.id === activeSentenceId);
       if (active && currentTime >= active.endTime) {
-        playerRef.current.seekTo(active.startTime, true);
+        seekAndPlay(active.startTime);
       }
     }
-  }, [currentTime, isLooping, activeSentenceId, sentences]);
+  }, [currentTime, isLooping, activeSentenceId, sentences, seekAndPlay]);
 
   useEffect(() => {
     activeSentenceRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -174,12 +217,9 @@ export default function LessonDetail() {
   const activeSentenceData = sentences.find((s) => s.id === activeSentenceId) || sentences[0];
 
   const handleSentenceClick = useCallback((sentence) => {
-    if (playerRef.current?.seekTo) {
-      playerRef.current.seekTo(sentence.startTime, true);
-      playerRef.current.playVideo();
-    }
+    seekAndPlay(sentence.startTime);
     setActiveSentenceId(sentence.id);
-  }, []);
+  }, [seekAndPlay]);
 
   const formatTime = (timeSec) => {
     if (!timeSec || isNaN(timeSec)) return "0:00";
@@ -211,7 +251,12 @@ export default function LessonDetail() {
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </span>
 
-                {youtubePlayer && (
+                {isCloudMedia ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold px-2.5 py-1 rounded-md bg-[var(--surface-bg-muted)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                    <Cloud className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    <span>{t("lesson.cloudinaryBadge")}</span>
+                  </span>
+                ) : youtubePlayer && (
                   <a
                     href={youtubePlayer}
                     target="_blank"
@@ -235,10 +280,52 @@ export default function LessonDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT COLUMN (7/12): Video + Active Sentence + AI Recorder */}
           <div className="lg:col-span-7 flex flex-col gap-5">
-            {/* 16:9 YouTube Player */}
-            <div className="relative w-full rounded-2xl overflow-hidden bg-black aspect-video border border-[var(--border-color)] shadow-sm">
-              <div id="yt-player" className="absolute inset-0 w-full h-full" />
-            </div>
+            {/* 16:9 Media Player (YouTube / Cloudinary Video / Cloudinary Audio) */}
+            {mediaType === "CLOUDINARY_VIDEO" && mediaUrl ? (
+              <div className="relative w-full rounded-2xl overflow-hidden bg-black aspect-video border border-[var(--border-color)] shadow-sm">
+                <video
+                  ref={htmlMediaRef}
+                  src={mediaUrl}
+                  poster={thumbnailUrl || undefined}
+                  controls
+                  playsInline
+                  onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+                  onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                  onEnded={markLessonCompleted}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : mediaType === "CLOUDINARY_AUDIO" && mediaUrl ? (
+              <div className="relative w-full rounded-2xl overflow-hidden border border-[var(--border-color)] shadow-sm bg-gradient-to-br from-[#FFF0F6] via-white to-[#FFE4F0] dark:from-[#261220] dark:via-[#121826] dark:to-[#1C101B] p-6 sm:p-8 flex flex-col justify-between gap-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--banner-surface)] text-[var(--banner-text)] border border-[var(--banner-border)] flex items-center justify-center shrink-0 shadow-xs">
+                    <Headphones className="w-7 h-7" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] text-[11px] font-bold mb-1">
+                      <Cloud className="w-3 h-3" />
+                      Cloudinary Audio Studio
+                    </span>
+                    <h2 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] truncate">
+                      {lessonTitle}
+                    </h2>
+                  </div>
+                </div>
+                <audio
+                  ref={htmlMediaRef}
+                  src={mediaUrl}
+                  controls
+                  onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+                  onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                  onEnded={markLessonCompleted}
+                  className="w-full"
+                />
+              </div>
+            ) : (
+              <div className="relative w-full rounded-2xl overflow-hidden bg-black aspect-video border border-[var(--border-color)] shadow-sm">
+                <div id="yt-player" className="absolute inset-0 w-full h-full" />
+              </div>
+            )}
 
             {/* Active Sentence Focus Card */}
             <div className="editorial-card rounded-2xl p-6">

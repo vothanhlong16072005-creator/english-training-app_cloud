@@ -10,12 +10,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
@@ -46,14 +49,20 @@ public class CloudLessonWorker {
     public static final int MAX_IMPORT_SENTENCES = 60;
     private static final int GROQ_BATCH_SIZE = 30;
     private static final String GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String GROQ_WHISPER_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
     private static final String GROQ_ENRICH_MODEL = "llama-3.1-8b-instant";
+    private static final String GROQ_WHISPER_MODEL = "whisper-large-v3-turbo";
 
     private static final Pattern STANDALONE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s*$");
     private static final Pattern INLINE_TS = Pattern.compile("^\\s*((?:\\d{1,2}:)?\\d{1,2}:\\d{2})\\s+(.+?)\\s*$");
+    private static final Pattern CHAPTER_HEADER = Pattern.compile(
+            "^(?:Phân\\s*cảnh|Chapter|Section|Part)\\s*\\d+\\s*:.*$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final LessonIngestJobRepository jobRepository;
     private final LessonRepository lessonRepository;
     private final SentenceRepository sentenceRepository;
+    private final CloudinaryService cloudinaryService;
     private final RestTemplate restTemplate;
 
     @Value("${ai.service.url:${AI_SERVICE_URL:http://localhost:8000}}")
@@ -70,6 +79,136 @@ public class CloudLessonWorker {
     @Async("cloudStudioExecutor")
     public void processImportJobAsync(String jobId, String rawTranscript) {
         runImportJob(jobId, rawTranscript);
+    }
+
+    @Async("cloudStudioExecutor")
+    public void processUploadedMediaAsync(
+            String jobId,
+            byte[] mediaBytes,
+            String originalFilename,
+            boolean isVideo
+    ) {
+        LessonIngestJob job = findJobWithRetry(jobId);
+        if (job == null) {
+            log.warn("Cloud Studio upload worker could not find job {} after retries; aborting.", jobId);
+            return;
+        }
+
+        try {
+            if (groqApiKey == null || groqApiKey.isBlank()) {
+                throw new IllegalStateException("GROQ_API_KEY is required to auto-transcribe uploaded video/audio.");
+            }
+
+            // Phase 1: Upload media to Cloudinary CDN
+            updateJobProgress(job, "UPLOADING_MEDIA", 25, null);
+            String publicId = "user_" + job.getUserId() + "/" + job.getVideoId();
+            Map<String, String> mediaAssets = cloudinaryService.uploadLessonMedia(mediaBytes, publicId, isVideo);
+            String mediaUrl = mediaAssets.get("mediaUrl");
+            String thumbnailUrl = mediaAssets.get("thumbnailUrl");
+            if (mediaUrl == null || mediaUrl.isBlank()) {
+                throw new IllegalStateException("Cloudinary upload succeeded without returning a media URL.");
+            }
+            job.setMediaUrl(mediaUrl);
+            job.setThumbnailUrl(thumbnailUrl != null ? thumbnailUrl : "");
+            job.setYoutubeUrl(mediaUrl);
+            jobRepository.save(job);
+
+            // Phase 2: Auto-transcribe with Groq Whisper verbose_json (start/end timestamps)
+            updateJobProgress(job, "TRANSCRIBING_AI", 55, null);
+            List<Map<String, Object>> sentences = transcribeUploadedMediaWithGroq(mediaBytes, originalFilename);
+            if (sentences.isEmpty()) {
+                throw new IllegalStateException("No English speech could be transcribed from the uploaded file.");
+            }
+
+            // Phase 3: Enrich IPA + Vietnamese translations
+            updateJobProgress(job, "ENRICHING_AI", 78, null);
+            enrichSentencesWithGroq(sentences);
+
+            // Phase 4: Persist Lesson & Sentences
+            updateJobProgress(job, "SAVING", 90, null);
+            Lesson savedLesson = persistLessonAndSentences(job, sentences);
+
+            job.setStatus("COMPLETED");
+            job.setProgressPercent(100);
+            job.setLessonId(savedLesson.getId());
+            job.setTotalSentences(sentences.size());
+            job.setErrorMessage(null);
+            jobRepository.save(job);
+            log.info("Cloud Studio upload job {} completed: lessonId={}, mediaType={}, sentences={}",
+                    jobId, savedLesson.getId(), savedLesson.getMediaType(), sentences.size());
+        } catch (Exception ex) {
+            log.warn("Cloud Studio upload job {} failed: {}", jobId, ex.getMessage());
+            job.setStatus("FAILED");
+            job.setProgressPercent(100);
+            job.setErrorMessage(ex.getMessage() != null ? ex.getMessage() : "Media processing failed");
+            jobRepository.save(job);
+        }
+    }
+
+    private List<Map<String, Object>> transcribeUploadedMediaWithGroq(byte[] mediaBytes, String originalFilename) {
+        String safeFilename = (originalFilename != null && !originalFilename.isBlank())
+                ? originalFilename
+                : "lesson_media.mp4";
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", new ByteArrayResource(mediaBytes) {
+            @Override
+            public String getFilename() {
+                return safeFilename;
+            }
+        });
+        body.add("model", GROQ_WHISPER_MODEL);
+        body.add("language", "en");
+        body.add("response_format", "verbose_json");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setBearerAuth(groqApiKey.trim());
+
+        HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = restTemplate.postForEntity(GROQ_WHISPER_URL, request, String.class);
+        return parseGroqVerboseSegments(response.getBody());
+    }
+
+    public static List<Map<String, Object>> parseGroqVerboseSegments(String jsonBody) {
+        if (jsonBody == null || jsonBody.isBlank()) {
+            return List.of();
+        }
+        JsonObject root = JsonParser.parseString(jsonBody).getAsJsonObject();
+        List<Map<String, Object>> results = new ArrayList<>();
+
+        if (root.has("segments") && root.get("segments").isJsonArray()) {
+            JsonArray segments = root.getAsJsonArray("segments");
+            for (JsonElement elem : segments) {
+                if (!elem.isJsonObject()) {
+                    continue;
+                }
+                JsonObject seg = elem.getAsJsonObject();
+                String text = (seg.has("text") && !seg.get("text").isJsonNull())
+                        ? seg.get("text").getAsString().replaceAll("\\s+", " ").trim()
+                        : "";
+                if (text.isEmpty()) {
+                    continue;
+                }
+                double start = (seg.has("start") && seg.get("start").isJsonPrimitive())
+                        ? seg.get("start").getAsDouble()
+                        : results.size() * 4.0;
+                double rawEnd = (seg.has("end") && seg.get("end").isJsonPrimitive())
+                        ? seg.get("end").getAsDouble()
+                        : start + 4.0;
+                double end = Math.max(start + 0.5, rawEnd);
+
+                results.add(buildSentenceMap(text, start, end, results.size()));
+                if (results.size() >= MAX_IMPORT_SENTENCES) {
+                    break;
+                }
+            }
+        }
+
+        if (results.isEmpty() && root.has("text") && !root.get("text").isJsonNull()) {
+            return parseRawTranscript(root.get("text").getAsString());
+        }
+        return results;
     }
 
     private void runImportJob(String jobId, String rawTranscript) {
@@ -152,7 +291,7 @@ public class CloudLessonWorker {
 
         for (String rawLine : lines) {
             String line = rawLine.trim();
-            if (line.isEmpty()) {
+            if (line.isEmpty() || CHAPTER_HEADER.matcher(line).matches()) {
                 continue;
             }
 
@@ -206,7 +345,7 @@ public class CloudLessonWorker {
         List<String> plainSentences = new ArrayList<>();
         for (String rawLine : lines) {
             String line = rawLine.trim();
-            if (line.isEmpty()) {
+            if (line.isEmpty() || CHAPTER_HEADER.matcher(line).matches()) {
                 continue;
             }
             for (String part : line.split("(?<=[.!?])\\s+")) {
@@ -364,6 +503,11 @@ public class CloudLessonWorker {
         lesson.setOwnerId(job.getUserId());
         lesson.setVisibility(job.getVisibility() != null ? job.getVisibility() : "PRIVATE");
         lesson.setSourceType("USER_CLOUD");
+        lesson.setMediaType(job.getMediaType() != null && !job.getMediaType().isBlank()
+                ? job.getMediaType()
+                : "YOUTUBE");
+        lesson.setMediaUrl(job.getMediaUrl());
+        lesson.setThumbnailUrl(job.getThumbnailUrl());
         lesson.setCreatedAt(LocalDateTime.now());
         Lesson saved = lessonRepository.save(lesson);
 

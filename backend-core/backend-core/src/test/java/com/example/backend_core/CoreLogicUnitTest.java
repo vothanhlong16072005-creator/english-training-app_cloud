@@ -150,5 +150,51 @@ class CoreLogicUnitTest {
         var capped = CloudLessonWorker.parseRawTranscript(longScript.toString());
         assertEquals(CloudLessonWorker.MAX_IMPORT_SENTENCES, capped.size());
     }
+
+    @Test
+    void cloudLessonWorker_filtersChapterHeadersAndParsesGroqVerboseJson() {
+        String withChapters = """
+                Phân cảnh 1: Introduction
+                0:00
+                Hi there and welcome.
+                Phân cảnh 2: Weekend goals
+                0:12
+                What do you do on weekends?
+                Chapter 3: Wrap up
+                0:25
+                Thanks for listening.
+                """;
+        var parsed = CloudLessonWorker.parseRawTranscript(withChapters);
+        assertEquals(3, parsed.size());
+        assertEquals("Hi there and welcome.", parsed.get(0).get("content"));
+        assertEquals("What do you do on weekends?", parsed.get(1).get("content"));
+        assertEquals("Thanks for listening.", parsed.get(2).get("content"));
+
+        String verboseJson = """
+                {
+                  "text": "Hello cloud. Let's learn.",
+                  "segments": [
+                    {"start": 0.0, "end": 2.4, "text": " Hello cloud. "},
+                    {"start": 2.4, "end": 5.1, "text": " Let's learn. "}
+                  ]
+                }
+                """;
+        var whisperSegments = CloudLessonWorker.parseGroqVerboseSegments(verboseJson);
+        assertEquals(2, whisperSegments.size());
+        assertEquals("Hello cloud.", whisperSegments.get(0).get("content"));
+        assertEquals(0.0, whisperSegments.get(0).get("start_time"));
+        assertEquals(2.4, whisperSegments.get(0).get("end_time"));
+        assertEquals("Let's learn.", whisperSegments.get(1).get("content"));
+    }
+
+    @Test
+    void cloudStudio_detectsSupportedUploadedMediaTypes() {
+        assertEquals("CLOUDINARY_VIDEO", CloudLessonStudioService.detectUploadedMediaType("demo.mp4", "video/mp4"));
+        assertEquals("CLOUDINARY_VIDEO", CloudLessonStudioService.detectUploadedMediaType("clip.MOV", null));
+        assertEquals("CLOUDINARY_AUDIO", CloudLessonStudioService.detectUploadedMediaType("podcast.mp3", "audio/mpeg"));
+        assertEquals("CLOUDINARY_AUDIO", CloudLessonStudioService.detectUploadedMediaType("voice.m4a", null));
+        assertNull(CloudLessonStudioService.detectUploadedMediaType("malware.exe", "application/octet-stream"));
+        assertEquals(20L * 1024 * 1024, CloudLessonStudioService.MAX_UPLOAD_BYTES);
+    }
 }
 

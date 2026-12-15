@@ -54,6 +54,15 @@ public class LessonIngestJob {
     @Column(name = "lesson_id")
     private Long lessonId;
 
+    @Column(name = "media_type", length = 30)
+    private String mediaType;
+
+    @Column(name = "media_url", columnDefinition = "TEXT")
+    private String mediaUrl;
+
+    @Column(name = "thumbnail_url", columnDefinition = "TEXT")
+    private String thumbnailUrl;
+
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 

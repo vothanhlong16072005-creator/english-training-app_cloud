@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../auth/apiClient";
+import { api, BASE_URL } from "../auth/apiClient";
+import { getToken } from "../auth/authUtils";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
@@ -9,19 +10,27 @@ import {
   ChevronUp,
   CloudUpload,
   FileText,
+  Film,
   Globe,
+  Headphones,
   Loader2,
   Lock,
   Sparkles,
+  Upload,
+  Video,
   X,
   Zap,
 } from "lucide-react";
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
+  const [sourceTab, setSourceTab] = useState("youtube"); // youtube | upload
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState("B1");
   const [visibility, setVisibility] = useState("PRIVATE");
@@ -82,22 +91,65 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
 
   if (!isOpen) return null;
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setError("");
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setSelectedFile(null);
+      e.target.value = "";
+      setError(t("cloudStudio.uploadMaxError"));
+      return;
+    }
+    setSelectedFile(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!youtubeUrl.trim()) return;
     setError("");
+
+    if (sourceTab === "youtube" && !youtubeUrl.trim()) return;
+    if (sourceTab === "upload" && !selectedFile) {
+      setError(t("cloudStudio.uploadMissingFile"));
+      return;
+    }
+
     setSubmitting(true);
     setJob(null);
 
     try {
-      const res = await api.post("/api/studio/lessons/import", {
-        youtubeUrl: youtubeUrl.trim(),
-        title: title.trim(),
-        level,
-        visibility,
-        category: "Cloud Studio",
-        transcriptText: transcriptText.trim(),
-      });
+      let res;
+      if (sourceTab === "upload") {
+        const token = getToken();
+        if (!token) {
+          throw new Error("Unauthorized. Please log in again.");
+        }
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        if (title.trim()) formData.append("title", title.trim());
+        formData.append("level", level);
+        formData.append("visibility", visibility);
+        formData.append("category", "Cloud Studio");
+
+        res = await fetch(`${BASE_URL}/api/studio/lessons/upload`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+      } else {
+        res = await api.post("/api/studio/lessons/import", {
+          youtubeUrl: youtubeUrl.trim(),
+          title: title.trim(),
+          level,
+          visibility,
+          category: "Cloud Studio",
+          transcriptText: transcriptText.trim(),
+        });
+      }
+
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(payload.error || t("cloudStudio.importError"));
@@ -115,7 +167,9 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
   };
 
   const resetAndClose = () => {
+    setSourceTab("youtube");
     setYoutubeUrl("");
+    setSelectedFile(null);
     setTitle("");
     setTranscriptText("");
     setShowTranscriptBox(false);
@@ -124,13 +178,17 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
     onClose();
   };
 
+  const isSelectedVideo = selectedFile && (
+    selectedFile.type?.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(selectedFile.name || "")
+  );
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={resetAndClose}
     >
       <div
-        className="relative w-full max-w-xl rounded-2xl bg-[var(--surface-bg)] border border-[var(--border-color)] shadow-2xl overflow-hidden"
+        className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--surface-bg)] border border-[var(--border-color)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -237,21 +295,97 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
             </div>
           )}
 
+          {/* 2-Tab Source Selector */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--surface-bg-muted)] border border-[var(--border-color)]">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab("youtube");
+                setError("");
+              }}
+              className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                sourceTab === "youtube"
+                  ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Video className="w-4 h-4" />
+              <span>{t("cloudStudio.tabYoutube")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab("upload");
+                setError("");
+              }}
+              className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                sourceTab === "upload"
+                  ? "bg-[var(--banner-surface)] text-[var(--banner-text)] shadow-xs"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Upload className="w-4 h-4" />
+              <span>{t("cloudStudio.tabUpload")}</span>
+            </button>
+          </div>
+
           {/* Import Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                {t("cloudStudio.urlLabel")}
-              </label>
-              <input
-                type="url"
-                required
-                value={youtubeUrl}
-                onChange={(e) => setYoutubeUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
-              />
-            </div>
+            {sourceTab === "youtube" ? (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                  {t("cloudStudio.urlLabel")}
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-bg-muted)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                  {t("cloudStudio.uploadLabel")}
+                </label>
+                <label className="flex flex-col items-center justify-center gap-2 px-4 py-5 rounded-xl border-2 border-dashed border-[var(--border-strong)] hover:border-[var(--accent-primary)] bg-[var(--surface-bg-muted)]/70 cursor-pointer transition-colors text-center">
+                  <input
+                    type="file"
+                    accept=".mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  {selectedFile ? (
+                    <>
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] text-xs font-bold">
+                        {isSelectedVideo ? <Film className="w-3.5 h-3.5" /> : <Headphones className="w-3.5 h-3.5" />}
+                        <span>{isSelectedVideo ? t("cloudStudio.fileTypeVideo") : t("cloudStudio.fileTypeAudio")}</span>
+                      </div>
+                      <p className="text-sm font-bold text-[var(--text-primary)] break-all">
+                        {selectedFile.name}
+                      </p>
+                      <p className="text-xs font-mono-ipa text-[var(--text-muted)]">
+                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB / 20.00 MB
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center">
+                        <Upload className="w-5 h-5" />
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                        {t("cloudStudio.uploadDropTitle")}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] max-w-md leading-relaxed">
+                        {t("cloudStudio.uploadDropHint")}
+                      </p>
+                    </>
+                  )}
+                </label>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
@@ -316,7 +450,8 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
               </div>
             </div>
 
-            {/* Optional / Fallback Pasted Transcript Box */}
+            {/* Optional / Fallback Pasted Transcript Box (YouTube Tab only) */}
+            {sourceTab === "youtube" && (
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--surface-bg-muted)]/60 overflow-hidden">
               <button
                 type="button"
@@ -349,6 +484,7 @@ export default function CloudStudioModal({ isOpen, onClose, onLessonCreated }) {
                 </div>
               )}
             </div>
+            )}
 
             <div className="pt-2 flex justify-end gap-3">
               <button

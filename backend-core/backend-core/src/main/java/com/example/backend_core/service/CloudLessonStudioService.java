@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class CloudLessonStudioService {
 
     public static final int DAILY_IMPORT_QUOTA = 5;
+    public static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024;
     private static final Pattern YT_ID_PATTERN = Pattern.compile(
             "(?:v=|youtu\\.be/|shorts/|embed/)([a-zA-Z0-9_-]{11})");
 
@@ -67,6 +68,29 @@ public class CloudLessonStudioService {
             return true;
         }
         return currentUserId != null && currentUserId.equals(lesson.getOwnerId());
+    }
+
+    public static String detectUploadedMediaType(String filename, String contentType) {
+        String lowerName = filename != null ? filename.trim().toLowerCase() : "";
+        if (lowerName.endsWith(".mp4") || lowerName.endsWith(".webm") || lowerName.endsWith(".mov")) {
+            return "CLOUDINARY_VIDEO";
+        }
+        if (lowerName.endsWith(".mp3") || lowerName.endsWith(".wav")
+                || lowerName.endsWith(".m4a") || lowerName.endsWith(".ogg")) {
+            return "CLOUDINARY_AUDIO";
+        }
+
+        String lowerMime = contentType != null ? contentType.trim().toLowerCase() : "";
+        if (lowerMime.equals("video/mp4") || lowerMime.equals("video/webm") || lowerMime.equals("video/quicktime")) {
+            return "CLOUDINARY_VIDEO";
+        }
+        if (lowerMime.equals("audio/mpeg") || lowerMime.equals("audio/mp3")
+                || lowerMime.equals("audio/wav") || lowerMime.equals("audio/x-wav")
+                || lowerMime.equals("audio/mp4") || lowerMime.equals("audio/x-m4a")
+                || lowerMime.equals("audio/ogg")) {
+            return "CLOUDINARY_AUDIO";
+        }
+        return null;
     }
 
     public Map<String, Object> getQuotaSummary(User user) {
@@ -133,6 +157,9 @@ public class CloudLessonStudioService {
                 hitJob.setProgressPercent(100);
                 hitJob.setCacheHit(true);
                 hitJob.setLessonId(cloned.getId());
+                hitJob.setMediaType(cloned.getMediaType());
+                hitJob.setMediaUrl(cloned.getMediaUrl());
+                hitJob.setThumbnailUrl(cloned.getThumbnailUrl());
                 hitJob.setTotalSentences(cachedSentences.size());
                 return jobRepository.save(hitJob);
             }
@@ -158,12 +185,79 @@ public class CloudLessonStudioService {
         job.setVisibility(safeVisibility);
         job.setLevel(safeLevel);
         job.setCategory(safeCategory);
+        job.setMediaType("YOUTUBE");
         job.setStatus("QUEUED");
         job.setProgressPercent(10);
         job.setCacheHit(false);
         LessonIngestJob saved = jobRepository.saveAndFlush(job);
 
         cloudLessonWorker.processImportJobAsync(saved.getId(), rawTranscript);
+        return saved;
+    }
+
+    public LessonIngestJob submitMediaUploadJob(
+            User user,
+            byte[] mediaBytes,
+            String originalFilename,
+            String contentType,
+            String customTitle,
+            String visibility,
+            String level,
+            String category
+    ) {
+        if (mediaBytes == null || mediaBytes.length < 1024) {
+            throw new IllegalArgumentException("Uploaded media file is empty or too short.");
+        }
+        if (mediaBytes.length > MAX_UPLOAD_BYTES) {
+            throw new IllegalArgumentException("File exceeds maximum allowed size of 20MB.");
+        }
+        String mediaType = detectUploadedMediaType(originalFilename, contentType);
+        if (mediaType == null) {
+            throw new IllegalArgumentException("Unsupported format. Please upload .mp4, .webm, .mov, .mp3, .wav, .m4a, or .ogg.");
+        }
+
+        if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
+            LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+            long usedToday = jobRepository.countByUserIdAndCacheHitFalseAndCreatedAtAfter(user.getId(), startOfDay);
+            if (usedToday >= DAILY_IMPORT_QUOTA) {
+                throw new QuotaExceededException(
+                        "Daily Cloud Studio AI import quota reached (" + DAILY_IMPORT_QUOTA + "/day).");
+            }
+        }
+
+        String jobId = UUID.randomUUID().toString();
+        String safeFilename = (originalFilename != null && !originalFilename.isBlank())
+                ? originalFilename.trim()
+                : ("upload" + ("CLOUDINARY_VIDEO".equals(mediaType) ? ".mp4" : ".mp3"));
+        String strippedName = safeFilename.replaceFirst("\\.[^.]+$", "");
+        String resolvedTitle = (customTitle != null && !customTitle.isBlank())
+                ? customTitle.trim()
+                : (strippedName.isBlank() ? "My Uploaded Lesson" : strippedName);
+
+        String safeVisibility = "PUBLIC".equalsIgnoreCase(visibility) ? "PUBLIC" : "PRIVATE";
+        String safeLevel = (level != null && !level.isBlank()) ? level.trim().toUpperCase() : "B1";
+        String safeCategory = (category != null && !category.isBlank()) ? category.trim() : "Cloud Studio";
+
+        LessonIngestJob job = new LessonIngestJob();
+        job.setId(jobId);
+        job.setUserId(user.getId());
+        job.setYoutubeUrl("upload://" + safeFilename);
+        job.setVideoId("cloud_" + jobId.substring(0, 8));
+        job.setTitle(resolvedTitle);
+        job.setVisibility(safeVisibility);
+        job.setLevel(safeLevel);
+        job.setCategory(safeCategory);
+        job.setMediaType(mediaType);
+        job.setStatus("QUEUED");
+        job.setProgressPercent(10);
+        job.setCacheHit(false);
+        LessonIngestJob saved = jobRepository.saveAndFlush(job);
+
+        cloudLessonWorker.processUploadedMediaAsync(
+                saved.getId(),
+                mediaBytes,
+                safeFilename,
+                "CLOUDINARY_VIDEO".equals(mediaType));
         return saved;
     }
 
@@ -190,6 +284,9 @@ public class CloudLessonStudioService {
         cloned.setOwnerId(user.getId());
         cloned.setVisibility(visibility);
         cloned.setSourceType("USER_CLOUD");
+        cloned.setMediaType(source.getMediaType() != null ? source.getMediaType() : "YOUTUBE");
+        cloned.setMediaUrl(source.getMediaUrl());
+        cloned.setThumbnailUrl(source.getThumbnailUrl());
         cloned.setCreatedAt(LocalDateTime.now());
         Lesson saved = lessonRepository.save(cloned);
 

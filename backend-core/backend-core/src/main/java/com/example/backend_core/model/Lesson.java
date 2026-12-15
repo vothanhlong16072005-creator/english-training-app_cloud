@@ -46,6 +46,15 @@ public class Lesson {
     @Column(name = "source_type", length = 30)
     private String sourceType;
 
+    @Column(name = "media_type", length = 30)
+    private String mediaType;
+
+    @Column(name = "media_url", columnDefinition = "TEXT")
+    private String mediaUrl;
+
+    @Column(name = "thumbnail_url", columnDefinition = "TEXT")
+    private String thumbnailUrl;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
     

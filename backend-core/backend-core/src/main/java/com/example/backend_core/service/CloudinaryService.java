@@ -64,6 +64,29 @@ public class CloudinaryService {
         return (String) result.get("secure_url");
     }
 
+    public Map<String, String> uploadLessonMedia(byte[] fileBytes, String publicId, boolean isVideo) throws IOException {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = cloudinary.uploader().upload(
+                fileBytes,
+                ObjectUtils.asMap(
+                        "public_id", "lessons/" + publicId,
+                        "overwrite", false,
+                        "resource_type", "video"
+                )
+        );
+        String secureUrl = (String) result.get("secure_url");
+        String thumbnailUrl = "";
+        if (isVideo && secureUrl != null && secureUrl.contains("/video/upload/")) {
+            thumbnailUrl = secureUrl
+                    .replace("/video/upload/", "/video/upload/so_2.0,w_640,h_360,c_fill/")
+                    .replaceAll("\\.(mp4|webm|mov|mkv)(\\?.*)?$", ".jpg$2");
+        }
+        return Map.of(
+                "mediaUrl", secureUrl != null ? secureUrl : "",
+                "thumbnailUrl", thumbnailUrl
+        );
+    }
+
     /**
      * Xóa ảnh khỏi Cloudinary theo publicId
      * @param publicId  ví dụ "avatars/user_5"
